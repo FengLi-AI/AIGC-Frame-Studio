@@ -1,6 +1,6 @@
-# AIGC-Hub · 设计创作工作台
+# Frame Studio · AI 设计工作台
 
-AIGC-Hub 是面向平面和空间设计团队的本地创作工作台。它使用项目现有的 FastAPI 服务、画布数据和资产库，保留原有启动入口。
+Frame Studio 是面向平面和空间设计团队的本地创作工作台。它使用项目现有的 FastAPI 服务、画布数据和资产库，保留原有启动入口。
 
 [创作台](previews/v21-studio.png) · [项目画布](previews/v21-board.png) · [团队资产库](previews/v21-library.png) · [工作流编辑器](previews/v21-workflow.png)
 
@@ -8,7 +8,7 @@ AIGC-Hub 是面向平面和空间设计团队的本地创作工作台。它使�
 
 ## 打开工作台
 
-在项目根目录双击 `启动-AIGC-Design-Canvas.command`，或运行 `bash scripts/start.sh`。存在 `frontend/dist/index.html` 时，启动器从 [本机 8000 端口](http://127.0.0.1:8000/) 提供生产版本。若指定了 `AIGC_PORT`，使用对应端口。
+在项目根目录双击 `启动-AIGC-Frame-Studio.command`，或运行 `bash scripts/start.sh`。存在 `frontend/dist/index.html` 时，启动器从 [本机 8000 端口](http://127.0.0.1:8000/) 提供生产版本。若指定了 `AIGC_PORT`，使用对应端口。
 
 全新检出后可直接使用启动脚本。若从其他版本切换过来，在本目录重新安装依赖、构建，再启动服务。Git 不跟踪 `dist` 和 `node_modules`，切换分支不会自动清空之前的产物。
 

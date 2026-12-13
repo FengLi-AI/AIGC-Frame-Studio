@@ -46,8 +46,9 @@ export async function exercise({ page: p, call, until, upstream, base, context }
     style = 'public/templates/tool_concept.png'
   const prompt = field('画面描述')
   await count('.style-card', 43)
-  assert.equal(await p.locator('.brand b').textContent(), 'AIGC-Hub')
-  assert.match(await p.title(), /AIGC-Hub/)
+  assert.equal(await p.locator('.brand b').textContent(), 'Frame Studio')
+  assert.equal(await p.locator('.brand').getAttribute('aria-label'), 'Frame Studio 创作台')
+  assert.match(await p.title(), / · Frame Studio$/)
   const extra = await context.browser().newContext({ reducedMotion: 'no-preference' })
   const studio = await extra.newPage()
   await studio.clock.install()
@@ -91,7 +92,7 @@ export async function exercise({ page: p, call, until, upstream, base, context }
   assert.equal(await draft.inputValue(), description + '保留地面倒影。')
   assert.equal(frameRequests, 0)
   await extra.close()
-  console.log('✓ AIGC-Hub branding, stable workflows and long draft recovery')
+  console.log('✓ Frame Studio branding, stable workflows and long draft recovery')
 
   const unfold = async () => {
     if (await p.locator('button.reopen-composer').isVisible())

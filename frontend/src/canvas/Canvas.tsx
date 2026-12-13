@@ -18,6 +18,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import { ASSET_DRAG_TYPE } from '../core/brand'
 import type { Asset, CanvasNode, Project, Task } from '../types'
 import {
   useAssets,
@@ -163,7 +164,7 @@ function Inspector({
                   key={a.id}
                   onClick={() => doc.insert([a])}
                   onDragStart={(e) => {
-                    e.dataTransfer.setData('application/x-aigc-hub-asset', a.id)
+                    e.dataTransfer.setData(ASSET_DRAG_TYPE, a.id)
                     e.dataTransfer.effectAllowed = 'copy'
                   }}
                 >
@@ -382,7 +383,7 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
     open({ kind: 'compare', asset: a, originId: n.origin_asset_id, sourceNode: n })
   }
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
-    const id = e.dataTransfer.getData('application/x-aigc-hub-asset')
+    const id = e.dataTransfer.getData(ASSET_DRAG_TYPE)
     if (id && index.has(id)) {
       e.preventDefault()
       const r = e.currentTarget.getBoundingClientRect()

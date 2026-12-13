@@ -1,4 +1,4 @@
-# AIGC 图像生产平台后端
+# Frame Studio 后端
 
 从项目根目录运行 `bash scripts/start.sh`。首次启动需要 Python 3.10+、Node.js、npm 和安装依赖的网络。可在 [API 页面](http://127.0.0.1:8000/docs) 查看请求字段并测试接口。按 Ctrl+C 停止服务。
 

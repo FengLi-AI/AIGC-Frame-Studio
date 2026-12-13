@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { ImagePlus, Plus, Images, X, Brush, Replace, Maximize2 } from 'lucide-react'
+import { ASSET_DRAG_TYPE } from '../core/brand'
 import type { Asset, UiField } from '../types'
 import { Dialog, IconButton, Labeled, Picture, useJob, Popup } from '../ui/common'
 import { open, notify } from '../core/session'
@@ -94,7 +95,7 @@ export function References({
         event.preventDefault()
         event.stopPropagation()
         setOver('')
-        const id = event.dataTransfer.getData('application/x-aigc-hub-asset')
+        const id = event.dataTransfer.getData(ASSET_DRAG_TYPE)
         if (busy) return
         if (id && find(id) && find(id)?.kind !== 'mask') attach(key, [id])
         else void add(key, event.dataTransfer.files)

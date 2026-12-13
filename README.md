@@ -1,8 +1,8 @@
-# AIGC-Design-Canvas · AIGC-Hub v2.1
+# Frame Studio · AI 设计工作台
 
 面向展陈与广告设计团队的本地图像工作台。平面设计师可以制作主视觉和透明底素材，空间设计师可以从白模探索材质、灯光和造型。作品可送入项目画布继续修改，团队认可的方案可连同参考图和参数一起入库。
 
-[下载 v2.1 源码包](https://github.com/FengLi-AI/AIGC-Design-Canvas/archive/refs/tags/v2.1.zip) · [查看完整资产库](frontend/previews/v21-library.png) · [查看工作流编辑器](frontend/previews/v21-workflow.png) · [后端接口](backend/README.md)
+[下载 v2.1 源码包](https://github.com/FengLi-AI/AIGC-Frame-Studio/archive/refs/heads/release/v2.1.zip) · [查看完整资产库](frontend/previews/v21-library.png) · [查看工作流编辑器](frontend/previews/v21-workflow.png) · [后端接口](backend/README.md)
 
 ![创作台的中文输入框、工作流工具和风格模板](frontend/previews/v21-studio.png)
 
@@ -22,7 +22,7 @@
 bash scripts/start.sh
 ```
 
-macOS 也可以双击根目录的 `启动-AIGC-Design-Canvas.command`。脚本创建 Python 虚拟环境，安装依赖，在缺少前端构建时自动构建，然后打开 [本机工作台](http://127.0.0.1:8000/)。按 Ctrl+C 停止。端口占用时可用 `AIGC_PORT=8010 bash scripts/start.sh`。
+macOS 也可以双击根目录的 `启动-AIGC-Frame-Studio.command`。脚本创建 Python 虚拟环境，安装依赖，在缺少前端构建时自动构建，然后打开 [本机工作台](http://127.0.0.1:8000/)。按 Ctrl+C 停止。端口占用时可用 `AIGC_PORT=8010 bash scripts/start.sh`。
 
 **Windows PowerShell**
 
@@ -103,5 +103,5 @@ AIGC_STORAGE_DIR="$PWD/storage/try-v21" AIGC_PORT=8010 bash scripts/start.sh
 
 - 前端使用 React、TypeScript 和 Vite。后端使用 FastAPI、SQLite 和 Pillow。详见[前端操作与回归](frontend/README.md)和[后端运行指南](backend/README.md)。
 - 更新已有代码后，先停止服务，在项目根目录执行 `npm --prefix frontend ci` 和 `npm --prefix frontend run build` 再启动，避免沿用旧版静态文件。
-- macOS 可选原生启动器。准备好 Xcode 命令行工具后，依次执行 `bash scripts/start.sh --setup-only` 和 `bash scripts/build-v21.sh --all`。请将生成的 `AIGC启动器.app` 放在项目根目录。仓库提供 v2.1 源码。已装有 `storage/ui-builds/{baseline,polish,redesign}` 的本机仍可切换四版，缺少的对照包会置灰。
+- macOS 可选原生启动器。准备好 Xcode 命令行工具后，依次执行 `bash scripts/start.sh --setup-only` 和 `bash scripts/build-v21.sh --all`。双击项目根目录生成的 `Frame Studio.app`。下载版提供 v2.1，未安装的版本会置灰。
 - `storage/` 存放运行数据、图片、密钥和本机包，已排除在版本控制之外。备份时先停止服务并整体备份，切勿公开上传。示例图和风格参考仅用于产品体验，部分参考图附有[来源记录](frontend/src/data/sampleSources.ts)。商用或再次分发前请核对各素材的使用许可。

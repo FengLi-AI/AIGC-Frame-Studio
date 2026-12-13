@@ -233,11 +233,11 @@ def test_direct_comfy_upload_submit_poll_download_or_fail_without_reissue(client
         assert "authorization" not in request.headers
         if url.path == "/upload/image":
             assert png() in request.content
-            return httpx.Response(200, json={"name": "source.png", "subfolder": "aigc-hub"})
+            return httpx.Response(200, json={"name": "source.png", "subfolder": "frame-studio"})
         if url.path == "/prompt":
             content = json.loads(request.content)
             graph = content["prompt"]
-            assert graph["1"]["inputs"]["image"] == "aigc-hub/source.png"
+            assert graph["1"]["inputs"]["image"] == "frame-studio/source.png"
             assert graph["2"]["inputs"] == {"image": ["1", 0], "width": 976, "height": 520,
                                               "crop": "center", "upscale_method": "area"}
             if case == "timeout":
@@ -264,7 +264,7 @@ def test_direct_comfy_upload_submit_poll_download_or_fail_without_reissue(client
     initial = data(send(client, project_id, flow, inputs, expected_route=route))
     task = await_task(client, initial["id"])
     assert task["execution_mode"] == "comfyui" and task["effective_inputs"] == inputs
-    assert "aigc-hub/source" not in str(task) and "private" not in str(task)
+    assert "frame-studio/source" not in str(task) and "private" not in str(task)
     if case == "success":
         assert requests == ["/upload/image", "/prompt", "/history/job-1", "/view"]
         assert task["status"] == "succeeded" and task["remote_task_id"] == "job-1"

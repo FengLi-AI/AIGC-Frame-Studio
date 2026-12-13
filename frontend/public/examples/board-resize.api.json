@@ -17,7 +17,7 @@
   },
   "3": {
     "class_type": "SaveImage",
-    "inputs": { "images": ["2", 0], "filename_prefix": "AIGC-Hub/Board" },
+    "inputs": { "images": ["2", 0], "filename_prefix": "Frame-Studio/Board" },
     "_meta": { "title": "保存展板" }
   }
 }

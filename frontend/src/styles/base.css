@@ -819,6 +819,7 @@ kbd {
   height: 32px;
 }
 .brand b {
+  white-space: nowrap;
   font: 700 23px/1 var(--display);
   letter-spacing: -1px;
   transform: translateY(-0.5px);

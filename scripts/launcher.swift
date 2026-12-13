@@ -144,7 +144,7 @@ class LauncherController: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "AIGC-Design-Canvas 启动器"
+        window.title = "Frame Studio 启动器"
         window.center()
         window.isReleasedWhenClosed = false
         window.backgroundColor = NSColor.windowBackgroundColor
@@ -153,7 +153,7 @@ class LauncherController: NSObject, NSApplicationDelegate {
         window.contentView = content
 
         // Title
-        let titleLabel = NSTextField(labelWithString: "AIGC 内部生产平台（图像）")
+        let titleLabel = NSTextField(labelWithString: "Frame Studio · AI 设计工作台")
         titleLabel.font = NSFont.systemFont(ofSize: 15, weight: .semibold)
         titleLabel.textColor = NSColor.labelColor
         titleLabel.frame = NSRect(x: 24, y: 218, width: 328, height: 22)
@@ -325,7 +325,7 @@ class LauncherController: NSObject, NSApplicationDelegate {
         try fm.copyItem(at: source, to: stage)
         let index = stage.appendingPathComponent("index.html")
         guard let text = try? String(contentsOf: index, encoding: .utf8), text.contains("<script") else {
-            throw NSError(domain:"AIGCLauncher", code: 400, userInfo:[NSLocalizedDescriptionKey:"前端入口不可用，已保留原版本"])
+            throw NSError(domain:"FrameStudioLauncher", code: 400, userInfo:[NSLocalizedDescriptionKey:"前端入口不可用，已保留原版本"])
         }
         if let marker = marker {
             try marker.id.write(to: stage.appendingPathComponent(markerFileName), atomically: true, encoding: .utf8)
@@ -368,7 +368,7 @@ class LauncherController: NSObject, NSApplicationDelegate {
         }
         let source = buildDir(for: variant)
         guard fm.fileExists(atPath: source.appendingPathComponent("index.html").path) else {
-            throw NSError(domain: "AIGCLauncher", code: 404,
+            throw NSError(domain: "FrameStudioLauncher", code: 404,
                 userInfo: [NSLocalizedDescriptionKey: "未找到「\(variant.title)」前端包，请检查 ui-builds/\(variant.id)"])
         }
         try install(from: source, to: frontendDistURL, marker: variant)

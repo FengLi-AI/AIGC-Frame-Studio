@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject, type PointerEvent as ReactPointer } from 'react'
 import { useStore } from 'zustand'
+import { ASSET_DRAG_TYPE, PRODUCT_NAME } from '../core/brand'
 import type { CanvasNode, CanvasViewport } from '../types'
 import { clamp, imageFiles, isTyping } from '../core/util'
 import { notify, report } from '../core/session'
@@ -66,7 +67,7 @@ export function useGestures(
   latest.current = escape
   const hand = tool === 'hand' || space
   const clipboard = useRef<CanvasNode[]>([])
-  const copyText = () => 'AIGC-Hub / ' + clipboard.current.map((n) => n.title).join(', ')
+  const copyText = () => `${PRODUCT_NAME} / ` + clipboard.current.map((n) => n.title).join(', ')
   const picked = state.nodes.filter((n) => state.selected.includes(n.id))
   const place = (event: { clientX: number; clientY: number }) => {
     const r = stage.current!.getBoundingClientRect()
@@ -420,7 +421,7 @@ export function useGestures(
         e.preventDefault()
         setOver(false)
         const pos = world(place(e), doc.get().viewport)
-        const id = e.dataTransfer.getData('application/x-aigc-hub-asset')
+        const id = e.dataTransfer.getData(ASSET_DRAG_TYPE)
         if (id) {
           const node = doc.get().nodes.find((n) => n.asset_id === id)
           if (node) {

@@ -14,6 +14,7 @@ import {
   ArrowLeft,
   Info,
 } from 'lucide-react'
+import { PRODUCT_NAME } from '../core/brand'
 import { useSession, themes, roles, setTheme, open, go, type SettingsPage, type Theme } from '../core/session'
 import { allowedSettings, settingNames } from '../core/routes'
 import { useHealth } from '../core/cache'
@@ -164,7 +165,7 @@ export default function Settings() {
             <Info size={14} />
             {roles[role].label}
           </span>
-          <small>AIGC-Hub v2.1 · {health.data ? '服务 v' + health.data.version : '服务未连接'}</small>
+          <small>{PRODUCT_NAME} v2.1 · {health.data ? '服务 v' + health.data.version : '服务未连接'}</small>
         </div>
       </aside>
       <div className="settings-view scroll" key={role + current}>

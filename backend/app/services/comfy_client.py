@@ -72,7 +72,7 @@ class ComfyClient:
     async def upload(self, path: Path):
         with path.open("rb") as source:
             response = await self.client.post(
-                "upload/image", data={"type": "input", "subfolder": "aigc-hub", "overwrite": "false"},
+                "upload/image", data={"type": "input", "subfolder": "frame-studio", "overwrite": "false"},
                 files={"image": (path.name, source, mimetypes.guess_type(path.name)[0] or "image/png")},
             )
         result = _json(response)

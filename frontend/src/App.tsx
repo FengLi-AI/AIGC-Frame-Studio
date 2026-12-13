@@ -20,6 +20,7 @@ import {
   PencilRuler,
   Check,
 } from 'lucide-react'
+import { PRODUCT_NAME } from './core/brand'
 import { taskCaption, taskEngine } from './studio/taskStatus'
 import { STREAM } from './api'
 import { useHealth, useTaskMonitor, usePending, refresh } from './core/cache'
@@ -239,9 +240,9 @@ function Header() {
   if (role !== 'member') nav.push(['review', '审批', Logs])
   return (
     <header className="mast">
-      <button type="button" className="brand" aria-label="AIGC-Hub 创作台" onClick={() => go('create')}>
+      <button type="button" className="brand" aria-label={`${PRODUCT_NAME} 创作台`} onClick={() => go('create')}>
         <img src="/hub/mark.svg" alt="" />
-        <b>AIGC-Hub</b>
+        <b>{PRODUCT_NAME}</b>
       </button>
       <nav aria-label="主导航">
         {nav.map(([key, label, Icon]) => (
@@ -348,7 +349,7 @@ export default function App() {
       projects: '画布项目',
       canvas: '画布',
     }
-    document.title = names[page] + ' · AIGC-Hub'
+    document.title = `${names[page]} · ${PRODUCT_NAME}`
   }, [page])
   return (
     <div className={'app page-' + page}>

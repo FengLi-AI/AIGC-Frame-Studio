@@ -26,15 +26,15 @@ install_package() {
     if [[ -d "$stage/previous" ]]; then rm -rf -- "$stage/previous"; fi
 }
 if [[ "$mode" != --web-only ]]; then
-    if /usr/bin/pgrep -f '^.*/AIGC启动器[.]app/Contents/MacOS/AIGCLauncher$' >/dev/null; then
+    if /usr/bin/pgrep -f '^.*/Frame Studio[.]app/Contents/MacOS/Frame Studio$' >/dev/null; then
         printf '%s\n' '请先退出启动器窗口，或用 --web-only 只更新前端包。' >&2
         exit 1
     fi
-    bundle="$stage/AIGC启动器.app"
+    bundle="$stage/Frame Studio.app"
     mkdir -p "$bundle/Contents/MacOS"
     cp scripts/LauncherInfo.plist "$bundle/Contents/Info.plist"
     /usr/bin/plutil -lint "$bundle/Contents/Info.plist"
-    MACOSX_DEPLOYMENT_TARGET=12.0 xcrun swiftc -O -framework Cocoa scripts/launcher.swift -o "$bundle/Contents/MacOS/AIGCLauncher"
+    MACOSX_DEPLOYMENT_TARGET=12.0 xcrun swiftc -O -framework Cocoa scripts/launcher.swift -o "$bundle/Contents/MacOS/Frame Studio"
     /usr/bin/codesign --force --sign - "$bundle"
     /usr/bin/codesign --verify --deep --strict "$bundle"
 fi
@@ -50,6 +50,6 @@ if [[ "$mode" != --launcher-only ]]; then
     printf '%s\n' "已更新 storage/ui-builds/v21，切换到 v2.1 或重新启动后生效。"
 fi
 if [[ "$mode" != --web-only ]]; then
-    install_package "$bundle" "$root/AIGC启动器.app"
-    printf '%s\n' "已安装 $root/AIGC启动器.app"
+    install_package "$bundle" "$root/Frame Studio.app"
+    printf '%s\n' "已安装 $root/Frame Studio.app"
 fi

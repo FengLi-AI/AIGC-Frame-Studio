@@ -45,7 +45,7 @@ def create_app(storage_dir: str | Path | None = None) -> FastAPI:
         finally:
             await app.state.manager.stop()
 
-    app = FastAPI(title="AIGC 图像生产平台", version=settings.VERSION, lifespan=lifespan)
+    app = FastAPI(title="Frame Studio", version=settings.VERSION, lifespan=lifespan)
     app.add_exception_handler(UseSharedVault, shared_vault_response)
     app.state.storage = storage
     app.state.db = Database(storage / "app.db")

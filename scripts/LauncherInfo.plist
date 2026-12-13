@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>AIGC启动器</string>
+	<string>Frame Studio</string>
 	<key>CFBundleExecutable</key>
-	<string>AIGCLauncher</string>
+	<string>Frame Studio</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.internal.aigc-design-canvas.launcher</string>
+	<string>com.internal.aigc-frame-studio.launcher</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>AIGC启动器</string>
+	<string>Frame Studio</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -23,7 +23,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>12.0</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>需要读取项目中的四套界面、启动本地服务，并在项目目录保存创作记录。</string>
+	<string>Frame Studio 需要读取项目文件、启动本地服务，并在项目目录保存创作记录。</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>
