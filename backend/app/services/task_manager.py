@@ -11,9 +11,16 @@ import sqlite3
 
 from PIL import Image
 
-from ..common import ApiError, asset_dict, new_id, now, require_project
+from ..common import ApiError, asset_dict, new_id, now, require_project, run_file_operation
+from ..cli_providers import require_cli_endpoint
 from ..template_data import LEGACY_FIELDS_BY_TEMPLATE
+from ..workflow_specs import workflow_binding
 from . import mock_runner
+from .comfy_client import ComfyClient, mapped_graph, UNKNOWN as COMFY_UNCERTAIN
+from .cli_runner import generate_cli
+from .cli_choices import SelectionRequired, read_choice, candidate_path
+from .image_sizes import RESOLUTION_EDGES
+from .task_images import IMAGE_KEYS, asset_refs as _asset_refs, normalize_image_inputs
 from .commercial_client import CommercialClient, CommercialError, CommercialSubmissionUncertain
 from .model_router import RUNNINGHUB_MODES, endpoint_for_execution, select_route
 from .prompt_translation import translate_prompt
@@ -24,7 +31,6 @@ logger = logging.getLogger(__name__)
 POLL_SECONDS = 2
 UNCERTAIN_MESSAGE = "提交时未能确认 RunningHub 任务号。为避免重复扣费，请先到 RunningHub 核对任务记录。"
 COMMERCIAL_UNCERTAIN = "商业模型的提交结果尚未确认，请先到模型服务商核对请求记录，避免重复扣费。"
-IMAGE_KEYS = {"base_image", "style_image", "mask_image", "reference_image"}
 COMMERCIAL_FIELDS = {"prompt", "style", "background", "strength", "mode", "batch_size", "aspect_ratio"}
 
 
@@ -49,8 +55,11 @@ def _task_dict(row, outputs):
     binding = json.loads(task["binding_json"])
     task["effective_inputs"] = _effective_inputs(task, task["inputs"], binding)
     task["workflow_code"] = binding.get("workflow_code")
+    task["workflow_name"] = binding.get("workflow_name")
     task["runninghub_id"] = binding.get("runninghub_id") if task["execution_mode"] in RUNNINGHUB_MODES else None
     task["submitted_prompt"] = binding.get("submitted_prompt")
+    task["error_code"] = binding.get("error_code")
+    task["candidate_count"] = len(binding.get("cli_choices", [])) if task["phase"] == "cli_choices" else 0
     task["cost_info"] = json.loads(task.pop("cost_info_json") or "{}")
     task["output_asset_ids"] = json.loads(task.pop("output_asset_ids_json") or "[]")
     task["output_assets"] = outputs
@@ -67,6 +76,15 @@ def read_task(conn, task_id):
     return _task_dict(row, [asset_dict(asset) for asset in outputs])
 
 
+def existing_task_for_request(conn, request_id, project_id):
+    row = conn.execute("SELECT id, project_id FROM tasks WHERE client_request_id=?", (request_id,)).fetchone()
+    if row is None:
+        return None
+    if row["project_id"] != project_id:
+        raise ApiError(409, "REQUEST_ID_PROJECT_CONFLICT", "此请求号已用于其他空间，请为新任务生成新的请求号。")
+    return read_task(conn, row["id"])
+
+
 def list_project_tasks(conn, project_id):
     require_project(conn, project_id)
     outputs = defaultdict(list)
@@ -81,23 +99,7 @@ def list_project_tasks(conn, project_id):
     return [_task_dict(row, outputs[row["id"]]) for row in tasks]
 
 
-def _asset_refs(inputs):
-    refs = {}
-    for key, value in inputs.items():
-        if not key.endswith("_asset_id") and key not in IMAGE_KEYS:
-            continue
-        if isinstance(value, str):
-            value = value.strip()
-        if value is None or value == "":
-            continue
-        field = key.removesuffix("_asset_id")
-        if not isinstance(value, str) or refs.get(field, value) != value:
-            raise ApiError(422, "INVALID_ASSET_REFERENCE", "请为每个图片输入提供一个有效的素材 ID。")
-        refs[field] = value
-    return refs
-
-
-def _validate_form(fields, inputs, defaults, mode, mappings):
+def _validate_form(fields, inputs, defaults, mode, mappings, model_fields=COMMERCIAL_FIELDS):
     values = {**defaults, **inputs}
     refs = _asset_refs(inputs)
     for key, value in refs.items():
@@ -119,20 +121,25 @@ def _validate_form(fields, inputs, defaults, mode, mappings):
             raise ApiError(422, "INVALID_OPTION", f"请选择有效的「{field['label']}」。")
         if value is not None and field["type"] == "textarea" and not isinstance(value, str):
             raise ApiError(422, "INVALID_TEMPLATE_INPUT", f"「{field['label']}」需要填写文字。")
-    if mode == "model_api":
+    if mode in ("model_api", "local_cli"):
+        if mode == "local_cli" and ("mask_image" in refs or inputs.get("mode") == "inpaint"):
+            raise ApiError(422, "CLI_MASK_UNSUPPORTED", "本机模型渠道不支持精确遮罩重绘，请选择支持遮罩的编辑渠道。")
         if "reference_image" in refs and "style_image" in refs and refs["reference_image"] != refs["style_image"]:
             raise ApiError(422, "INVALID_ASSET_REFERENCE", "风格参考图的两个字段指定了不同素材。")
         for key, value in inputs.items():
             if value is None or (isinstance(value, str) and not value.strip()):
                 continue
-            if key not in COMMERCIAL_FIELDS and key.removesuffix("_asset_id") not in IMAGE_KEYS:
-                raise ApiError(422, "UNSUPPORTED_MODEL_INPUT", f"商业模型渠道不支持参数 {key}。")
+            if key not in model_fields and key != "reference_image_asset_ids" and key.removesuffix("_asset_id") not in IMAGE_KEYS:
+                raise ApiError(422, "UNSUPPORTED_MODEL_INPUT", f"该模型渠道不支持参数 {key}。")
     if mode in RUNNINGHUB_MODES:
         for key, value in inputs.items():
             if value is None or (isinstance(value, str) and not value.strip()):
                 continue
             field = key.removesuffix("_asset_id")
             if key in mappings or (field in refs and (field in mappings or field + "_asset_id" in mappings)):
+                continue
+            if ("reference_image_asset_ids" in mappings and field in refs and field != "mask_image"
+                    and refs[field] in inputs.get("reference_image_asset_ids", [])):
                 continue
             raise ApiError(422, "MISSING_FIELD_MAPPING",
                            f"请先在模板设置中为 {key} 绑定 RunningHub 节点和字段。")
@@ -156,7 +163,7 @@ def _validate_inputs(conn, project_id, inputs, parent):
     ratio = inputs.get("aspect_ratio", "1:1")
     if not isinstance(ratio, str) or not re.fullmatch(r"[1-9]\d{0,3}:[1-9]\d{0,3}", ratio):
         raise ApiError(422, "INVALID_ASPECT_RATIO", "图片比例请使用 16:9、3:4 等格式。")
-    return parent or refs.get("base_image") or refs.get("style_image") or refs.get("reference_image")
+    return parent or refs.get("base_image") or next((v for k, v in refs.items() if k != "mask_image"), None)
 
 
 def _compatible_form(template_id, fields):
@@ -197,7 +204,23 @@ def _direct_model_inputs(inputs, fields):
     return values
 
 
+def _check_expected_route(expected, route, binding):
+    """An older tab must not turn a mock into a paid call or switch vendors silently."""
+    if expected is None:  # Legacy front ends do not send an estimate.
+        return
+    target = None
+    if route.mode in RUNNINGHUB_MODES:
+        target = binding["runninghub_id"]
+    elif route.mode != "mock":
+        target = route.model_id
+    if expected["execution_mode"] != route.mode or expected.get("target_id") != target:
+        raise ApiError(409, "GENERATION_ROUTE_CHANGED",
+                       "生成渠道或模式已变更，本次未提交。请核对最新渠道与费用提示后再生成。")
+
+
 def _task_binding(template, route, inputs):
+    if template["workflow_config_json"]:
+        return workflow_binding(template, inputs, route.mode != "mock")
     if template["builtin_routing"] and route.mode == "runninghub_workflow":
         code = select_workflow(template["id"], inputs)
         prepared = preset_inputs(code, inputs)
@@ -206,17 +229,29 @@ def _task_binding(template, route, inputs):
             raise ApiError(422, "UNUSED_PRESET_IMAGE", "本次工作流没有对应的图片输入，请移除多余的素材。")
         return {"workflow_code": code, "runninghub_id": WORKFLOW_IDS[code], "effective_inputs": prepared}
 
+    if template["id"] == "free_create":
+        defaults = {"aspect_ratio": "1:1", "batch_size": 1, "resolution": "2K"}
+        resolution = inputs.get("resolution", defaults["resolution"])
+        if not isinstance(resolution, str) or resolution not in RESOLUTION_EDGES:
+            raise ApiError(422, "INVALID_RESOLUTION", "自由创作分辨率请选择 1K、2K 或 4K。")
+        _validate_form([{"key": "prompt", "type": "textarea", "label": "画面描述", "required": True}],
+                       inputs, defaults, route.mode, {}, model_fields=COMMERCIAL_FIELDS | {"resolution"})
+        binding = {"effective_inputs": {**defaults, **inputs}}
+        if route.endpoint is not None:
+            binding["endpoint"] = route.endpoint
+        return binding
+
     schema = json.loads(template["ui_schema_json"])["fields"]
     fields = schema
     values = inputs
     if template["builtin_routing"]:
-        if route.mode == "model_api":
+        if route.mode in ("model_api", "local_cli"):
             values = _direct_model_inputs(inputs, fields)
         elif route.mode == "mock" and inputs.get("aspect_ratio") == "1:1 (Square)":
             values = {**inputs, "aspect_ratio": "1:1"}
         fields = _compatible_form(template["id"], fields)
     defaults = {field["key"]: field["default"] for field in fields if "default" in field}
-    if template["builtin_routing"] and route.mode == "model_api":
+    if template["builtin_routing"] and route.mode in ("model_api", "local_cli"):
         current_keys = {field["key"] for field in schema}
         legacy_keys = {field["key"] for field in fields}
         if inputs.keys() & (current_keys - legacy_keys):
@@ -248,6 +283,7 @@ class TaskManager:
         self.storage = Path(app.state.storage)
         self.jobs = set()
         self.slots = asyncio.Semaphore(4)
+        self.choice_lock = asyncio.Lock()
         self.lock_file = None
 
     async def start(self):
@@ -272,9 +308,10 @@ class TaskManager:
             self.db.initialize()
             with self.db.write() as conn:
                 conn.execute(
-                    """UPDATE tasks SET status='failed', phase='uncertain', error_message=?, updated_at=?
+                    """UPDATE tasks SET status='failed', phase='uncertain',
+                           error_message=CASE WHEN execution_mode='comfyui' THEN ? ELSE ? END, updated_at=?
                        WHERE status IN ('queued','running') AND phase='submitting' AND remote_task_id IS NULL""",
-                    (UNCERTAIN_MESSAGE, now()),
+                    (COMFY_UNCERTAIN, UNCERTAIN_MESSAGE, now()),
                 )
                 pending = conn.execute(
                     "SELECT id FROM tasks WHERE status IN ('queued','running') ORDER BY created_at, rowid"
@@ -302,26 +339,45 @@ class TaskManager:
 
     def submit(self, body):
         with self.db.write() as conn:
-            previous = conn.execute(
-                "SELECT id FROM tasks WHERE client_request_id=?", (body["client_request_id"],)
-            ).fetchone()
-            if previous:
-                return read_task(conn, previous["id"])
             project_id = body["project_id"]
+            previous = existing_task_for_request(conn, body["client_request_id"], project_id)
+            if previous is not None:
+                return previous
             require_project(conn, project_id)
             template = conn.execute("SELECT * FROM templates WHERE id=?", (body["template_id"],)).fetchone()
-            if template is None:
-                raise ApiError(404, "TEMPLATE_NOT_FOUND", "生成模板不存在。")
+            if template is None or template["archived"]:
+                raise ApiError(404, "TEMPLATE_NOT_FOUND", "工作流已删除或不存在，请切换到其他工作流。")
+            expected = body.get("expected_route") or {}
+            if expected.get("revision") is not None and expected["revision"] != template["revision"]:
+                raise ApiError(409, "GENERATION_ROUTE_CHANGED", "工作流参数已变更，本次未提交。请核对新表单。")
+            if template["workflow_config_json"] and body.get("model_id"):
+                raise ApiError(422, "INVALID_WORKFLOW", "节点工作流请使用管理员绑定的执行渠道。")
             inputs = body["inputs"]
             try:
                 raw_inputs = _dump(inputs)
             except (ValueError, TypeError):
                 raise ApiError(422, "INVALID_INPUT", "输入参数包含无效数值。") from None
             settings = self.app.state.settings.get()
-            route = select_route(conn, settings, template, body.get("model_id"), bool(_asset_refs(inputs)))
-            binding = _task_binding(template, route, inputs)
+            # Managed workflows have a fixed channel. Validate their entire form
+            # before resolving any legacy image aliases or inferring a model.
+            managed = bool(template["workflow_config_json"])
+            normalized = inputs if managed else normalize_image_inputs(template["id"], inputs)
+            reference_count = 0 if managed else len(set(_asset_refs(normalized).values()))
+            route = select_route(conn, settings, template, body.get("model_id"), reference_count, normalized.get("batch_size", 1))
+            if not managed and route.mode in RUNNINGHUB_MODES and not template["builtin_routing"]:
+                mappings = json.loads(template["field_mappings_json"])
+                images = normalized.get("reference_image_asset_ids")
+                if images is not None and "reference_image_asset_ids" not in mappings:
+                    named = _asset_refs({k: v for k, v in normalized.items() if k != "reference_image_asset_ids"})
+                    if not set(images).issubset(named.values()):
+                        raise ApiError(422, "MISSING_FIELD_MAPPING", "请为额外的参考图配置工作流节点映射。")
+                    normalized.pop("reference_image_asset_ids")
+            binding = _task_binding(template, route, normalized)
+            _check_expected_route(body.get("expected_route"), route, binding)
+            if normalized != inputs and "effective_inputs" not in binding:
+                binding["effective_inputs"] = {**binding["defaults"], **normalized}
             parent = _validate_inputs(conn, project_id, binding.get("effective_inputs", inputs), body["parent_asset_id"])
-            provider_url = route.endpoint["base_url"] if route.endpoint else settings["base_url"]
+            provider_url = route.endpoint["base_url"] if route.endpoint else binding.get("comfy_url", settings["base_url"])
             task_id, stamp = new_id("task"), now()
             conn.execute(
                 """INSERT INTO tasks
@@ -369,26 +425,44 @@ class TaskManager:
                     return
                 # If the process died between renaming output files and SQLite commit,
                 # these files have no asset records. Rebuild them for this task only.
-                self._remove_outputs(task_id, keep_receipt=task["execution_mode"] == "model_api")
+                if task["phase"] != "cli_submitting":
+                    self._remove_outputs(task_id, keep_receipt=task["execution_mode"] == "model_api")
                 inputs = _effective_inputs(task, json.loads(task["params_json"]), json.loads(task["binding_json"]))
                 self._update(task_id, status="running")
                 if task["execution_mode"] == "mock":
                     targets = self._targets(task_id, inputs.get("batch_size", 1))
                     paths = self._input_paths(task, inputs)
+                    previews = list(dict.fromkeys(path for role, path in paths.items() if role != "mask_image"))
                     await mock_runner.render(
                         targets, inputs, task["template_id"], paths.get("base_image"),
                         lambda p: self._update(task_id, progress=p),
+                        references=previews if task["template_id"] == "free_create" or inputs.get("reference_image_asset_ids") else [],
                     )
+                elif task["execution_mode"] == "comfyui":
+                    targets = await self._run_comfy(task, inputs)
+                elif task["execution_mode"] == "local_cli":
+                    targets = await self._run_cli(task, inputs)
                 elif task["execution_mode"] == "model_api":
                     targets = await self._run_commercial(task, inputs)
                 else:
                     targets = await self._run_live(task, inputs)
-                self._publish(task, targets)
+                # Full image decoding can be slow for a 4K batch. Let polling
+                # continue, and finish the file/DB transaction before shutdown cleanup.
+                await run_file_operation(self._publish, task, targets)
             except SubmissionUncertain:
                 self._update(task_id, status="failed", phase="uncertain", error_message=UNCERTAIN_MESSAGE)
             except CommercialSubmissionUncertain:
                 self._update(task_id, status="failed", phase="uncertain", error_message=COMMERCIAL_UNCERTAIN)
-            except (ApiError, CommercialError, RunningHubError) as exc:
+            except SelectionRequired as exc:
+                binding = json.loads(task["binding_json"])
+                binding.update(error_code=exc.code, cli_choices=exc.choices)
+                self._update(task_id, status="failed", phase="cli_choices",
+                             error_message=str(exc), binding_json=_dump(binding))
+            except ApiError as exc:
+                binding = json.loads(task["binding_json"])
+                binding["error_code"] = exc.code
+                self._update(task_id, status="failed", phase="failed", error_message=str(exc), binding_json=_dump(binding))
+            except (CommercialError, RunningHubError) as exc:
                 self._update(task_id, status="failed", phase="failed", error_message=str(exc))
             except (OSError, ValueError, Image.DecompressionBombError, sqlite3.Error):
                 logger.exception("任务 %s 本地处理失败", task_id)
@@ -399,12 +473,37 @@ class TaskManager:
                 self._update(task_id, status="failed", phase="failed", error_message="任务处理失败，请检查后端日志。")
             finally:
                 with self.db.read() as conn:
-                    row = conn.execute("SELECT status FROM tasks WHERE id=?", (task_id,)).fetchone()
+                    row = conn.execute("SELECT status, phase FROM tasks WHERE id=?", (task_id,)).fetchone()
                 if row and row["status"] == "succeeded":
                     self._receipt(task_id).unlink(missing_ok=True)
                 else:
                     active = row is not None and row["status"] in ("queued", "running")
-                    self._remove_outputs(task_id, keep_receipt=active)
+                    if (not active or row["phase"] != "cli_submitting") and not (row and row["phase"] == "cli_choices"):
+                        self._remove_outputs(task_id, keep_receipt=active)
+
+    async def choose_local_result(self, task_id, project_id, index):
+        async with self.choice_lock:
+            return await run_file_operation(self._choose_local_result, task_id, project_id, index)
+
+    def _choose_local_result(self, task_id, project_id, index):
+        task, data, _ = read_choice(self.db, self.storage, task_id, project_id, index)
+        target = self._targets(task_id, 1)[0].with_suffix(".selected.part")
+        # Only the selected copy goes through normal full-image validation and
+        # publishing. The unmodified candidate remains retryable on I/O error.
+        target.unlink(missing_ok=True)
+        try:
+            with target.open("xb") as output:
+                output.write(data)
+            self._publish(task, [target])
+        finally:
+            target.unlink(missing_ok=True)
+        for i in range(len(json.loads(task["binding_json"])["cli_choices"])):
+            try:
+                candidate_path(self.storage, task_id, i).unlink(missing_ok=True)
+            except OSError:
+                logger.warning("本机待选副本清理失败，任务 %s", task_id)
+        with self.db.read() as conn:
+            return read_task(conn, task_id)
 
     def _targets(self, task_id, count):
         return [self.storage / "outputs" / f"{task_id}.{n}.part" for n in range(count)]
@@ -417,6 +516,30 @@ class TaskManager:
         for path in receipt.parent.glob(f"{task_id}.*"):
             if not (keep_receipt and path == receipt):
                 path.unlink(missing_ok=True)
+
+    async def _run_cli(self, task, inputs):
+        task_id = task["id"]
+        snapshot = json.loads(task["binding_json"])["endpoint"]
+        targets = self._targets(task_id, inputs.get("batch_size", 1))
+        if task["phase"] == "cli_submitting":
+            # A local CLI can consume subscription credits even if the process
+            # disappears. Only finish publishing files already returned to this task.
+            for target in targets:
+                if not target.is_file():
+                    published = [p for p in target.parent.glob(target.stem + ".*") if p.suffix.lower() in
+                                 {".png", ".jpg", ".webp", ".gif", ".bmp", ".tif", ".avif"}]
+                    if len(published) != 1:
+                        raise ApiError(502, "CLI_EXECUTION_FAILED", "本机生成中断，结果未全部保存。请先核对客户端生成记录。")
+                    published[0].replace(target)
+            return targets
+        with self.db.read() as conn:
+            current = require_cli_endpoint(conn, snapshot["id"])
+        if current["resolved_path"] != snapshot["resolved_path"]:
+            raise ApiError(400, "CLI_NOT_FOUND", "排队期间 CLI 路径已变更，请重新确认渠道。")
+        paths = list(dict.fromkeys(self._input_paths(task, inputs).values()))
+        self._update(task_id, phase="cli_submitting", progress=10)
+        await generate_cli(snapshot, inputs, paths, targets)
+        return targets
 
     async def _run_commercial(self, task, inputs):
         task_id = task["id"]
@@ -432,12 +555,9 @@ class TaskManager:
                 raise CommercialSubmissionUncertain(COMMERCIAL_UNCERTAIN)
             with self.db.read() as conn:
                 endpoint = endpoint_for_execution(conn, snapshot)
-            references = self._input_paths(task, inputs)
-            # The frontend calls this slot style_image; accept reference_image as
-            # an API alias while keeping the submitted key in task history.
-            reference = references.pop("reference_image", None)
-            if reference is not None:
-                references["style_image"] = reference
+            # Canonicalize the v1 alias in place in the attachment order.
+            references = {("style_image" if role == "reference_image" else role): path
+                          for role, path in self._input_paths(task, inputs).items()}
             async with CommercialClient(endpoint) as provider:
                 self._update(task_id, phase="commercial_submitting", progress=10)
                 sources = await provider.generate(inputs, references)
@@ -457,6 +577,27 @@ class TaskManager:
             for source, target in zip(sources, targets):
                 await reader.save_image(source, target)
         return targets
+
+    async def _run_comfy(self, task, inputs):
+        binding = json.loads(task["binding_json"])
+        task_id, remote_id = task["id"], task["remote_task_id"]
+        async with ComfyClient(binding["comfy_url"]) as provider:
+            if not remote_id:
+                uploads, names = {}, {}
+                for field, path in self._input_paths(task, inputs).items():
+                    if path not in names:
+                        names[path] = await provider.upload(path)
+                    uploads[field] = names[path]
+                graph = mapped_graph(binding, inputs, uploads)
+                self._update(task_id, phase="submitting", progress=5)
+                remote_id = await provider.submit(graph, task_id)
+                self._update(task_id, phase="polling", progress=10, remote_task_id=remote_id)
+            images = await provider.outputs(remote_id, binding["output_node"])
+            self._update(task_id, phase="downloading", progress=96)
+            targets = self._targets(task_id, len(images))
+            for image, target in zip(images, targets):
+                await provider.download(image, target)
+            return targets
 
     async def _run_live(self, task, inputs):
         settings = self.app.state.settings.get()
@@ -480,9 +621,12 @@ class TaskManager:
                         (node["fieldValue"] for node in nodes if node["fieldName"] in ("text", "prompt")), None
                     )
                 else:
-                    resolved = dict(inputs)
+                    resolved = {**inputs, **binding.get("fixed", {})}
                     for field, filename in uploaded.items():
                         resolved[field] = resolved[field + "_asset_id"] = filename
+                    if "reference_image_asset_ids" in inputs:
+                        ref_names = {asset_id: uploaded[role] for role, asset_id in _asset_refs(inputs).items()}
+                        resolved["reference_image_asset_ids"] = [ref_names[i] for i in inputs["reference_image_asset_ids"]]
                     nodes = build_nodes(binding["field_mappings"], resolved)
                 self._update(task_id, phase="submitting", progress=5, binding_json=_dump(binding))
                 remote_id = await provider.submit(task["execution_mode"], binding["runninghub_id"], nodes)
@@ -547,6 +691,16 @@ class TaskManager:
             assets.append((new_id("asset"), path, width, height, mime))
         with self.db.write() as conn:
             stamp = now()
+            if task["phase"] == "cli_choices":
+                binding = json.loads(task["binding_json"])
+                binding.pop("cli_choices", None)
+                binding.pop("error_code", None)
+                updated = conn.execute(
+                    "UPDATE tasks SET binding_json=? WHERE id=? AND phase='cli_choices' AND status='failed'",
+                    (_dump(binding), task["id"]),
+                )
+                if updated.rowcount != 1:
+                    raise ApiError(409, "CLI_SELECTION_ENDED", "任务已处理或已移除，请刷新。")
             for target, (asset_id, path, width, height, mime) in zip(targets, assets):
                 target.replace(path)
                 conn.execute(

@@ -1,0 +1,491 @@
+.alpha {
+  background-color: var(--soft);
+  background-image: conic-gradient(
+    color-mix(in srgb, var(--ink) 3%, transparent) 25%,
+    transparent 25% 50%,
+    color-mix(in srgb, var(--ink) 3%, transparent) 50% 75%,
+    transparent 75%
+  );
+  background-size: 20px 20px;
+}
+.preview-dialog,
+.mask-dialog {
+  width: min(1580px, 95vw);
+}
+.preview-dialog .dialog-body,
+.mask-dialog .dialog-body {
+  height: 91dvh;
+  max-height: 94dvh;
+  overflow: hidden;
+}
+.preview-dialog::backdrop,
+.mask-dialog::backdrop {
+  background: #090908ad;
+}
+.preview-dialog .dialog-head,
+.mask-dialog .dialog-head {
+  padding: 12px 20px;
+}
+.compare-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.viewer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  flex: 1;
+  background: var(--base);
+  isolation: isolate;
+}
+.viewer-stage {
+  display: flex;
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  touch-action: none;
+  user-select: none;
+  cursor: zoom-in;
+}
+.viewer-half {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.viewer-clip {
+  position: absolute;
+  inset: 0;
+}
+.viewer-plane {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.viewer-plane img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pair .viewer-half + .viewer-half {
+  border-left: 1px solid var(--heavy);
+}
+.viewer-stage.split {
+  cursor: ew-resize;
+}
+.viewer-stage.magnified {
+  cursor: grab;
+}
+.viewer-stage.magnified:active {
+  cursor: grabbing;
+}
+.compare-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 6px #0007;
+  cursor: ew-resize;
+  outline-offset: 0;
+}
+.compare-handle:before {
+  content: '';
+  position: absolute;
+  inset: 0 -10px;
+}
+.compare-handle div {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  color: #151514;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 14px #0003;
+}
+.corner-label {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 4px 9px;
+  color: white;
+  background: #17171699;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.corner-label.after {
+  right: 14px;
+  left: auto;
+}
+.viewer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.viewer-controls .numeric {
+  min-width: 52px;
+}
+.recipe-side {
+  width: clamp(295px, 26vw, 400px);
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  gap: 12px;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+}
+.recipe-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.recipe-scroll > h3 + small {
+  margin-top: -10px;
+}
+.prompt-text {
+  font-size: 13px;
+  color: var(--ink);
+}
+.prompt-text p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.pairs {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+.pairs > div {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.pairs dt {
+  color: var(--muted);
+  min-width: 52px;
+}
+.pairs dd {
+  text-align: right;
+  font-weight: 500;
+}
+.recipe-refs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.recipe-refs button {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+}
+.recipe-refs img {
+  width: 70px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.recipe-refs button:hover img {
+  outline: 2px solid var(--accent);
+}
+.mask-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-height: 54px;
+  padding: 10px 18px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.mask-tools label {
+  white-space: nowrap;
+}
+.mask-tools .numeric {
+  min-width: 53px;
+}
+.mask-tools input[type='range'] {
+  width: 110px;
+}
+.mask-viewport {
+  overflow: auto;
+  background: var(--base);
+  flex: 1;
+  padding: 16px;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.mask-center {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.mask-image {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  user-select: none;
+  box-shadow: var(--small-shadow);
+}
+.mask-image img,
+.mask-image canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.mask-image canvas {
+  cursor: crosshair;
+  touch-action: none;
+  filter: brightness(0) saturate(100%) invert(41%) sepia(96%) saturate(2567%) hue-rotate(349deg)
+    brightness(110%);
+  opacity: 0.66;
+}
+.mask-tools .swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #7773;
+}
+.mask-tools .swatch.orange {
+  background: #ff5e20;
+}
+.mask-tools .swatch.cyan {
+  background: #13c8ed;
+}
+.mask-tools .swatch.mono {
+  background: linear-gradient(115deg, #242424 50%, #fff 50%);
+}
+.mask-image[data-preview='cyan'] canvas {
+  filter: brightness(0) saturate(100%) invert(72%) sepia(94%) saturate(2234%) hue-rotate(152deg)
+    brightness(104%);
+}
+/* The bitmap stays transparent. A black CSS background directly on canvas
+   can persist in its compositing layer after leaving the monochrome preview. */
+.mask-image[data-preview='mono'] {
+  background: black;
+}
+.mask-image[data-preview='mono'] img {
+  visibility: hidden;
+}
+.mask-image[data-preview='mono'] canvas {
+  filter: none;
+  opacity: 1;
+}
+.mask-image:hover .brush-cursor {
+  display: block;
+}
+.brush-cursor {
+  display: none;
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 1px solid white;
+  box-shadow: 0 0 0 1px #1414149c;
+}
+@media (max-width: 760px) {
+  .compare-main {
+    flex-direction: column;
+  }
+  .recipe-side {
+    width: 100%;
+    height: 39%;
+    padding: 12px;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    gap: 8px;
+  }
+  .preview-dialog .dialog-head {
+    flex-wrap: wrap;
+  }
+  .preview-dialog .dialog-head .segments {
+    order: 5;
+    width: 100%;
+  }
+
+  .viewer-controls {
+    padding: 3px;
+  }
+  .mask-tools {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .mask-tools input[type='range'] {
+    width: 72px;
+  }
+  .mask-dialog .dialog-foot {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .mask-dialog .dialog-foot > small {
+    width: 100%;
+  }
+  .recipe-side .asset-actions {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .recipe-side .asset-actions .icon-button {
+    flex: none;
+  }
+}
+
+.viewer-pixels {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  max-width: none;
+  overflow: hidden;
+}
+.viewer-pixels img {
+  pointer-events: none;
+}
+.viewer-plane {
+  padding: 0;
+}
+.viewer-stage.neutral-matte {
+  background: var(--soft);
+}
+.viewer-stage.light-matte,
+.light-matte {
+  background: #fdfdfd;
+}
+.viewer-stage.dark-matte,
+.dark-matte {
+  background: #1c1c1c;
+}
+.viewer-clip {
+  overflow: hidden;
+  pointer-events: none;
+}
+.viewer-pixels .crop-guide {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  box-shadow:
+    0 0 0 50000px #1010106b,
+    inset 0 0 0 1px white;
+  border: 1px dashed #151515;
+  pointer-events: none;
+}
+.check-colors,
+.original-size {
+  display: flex;
+  gap: 6px;
+}
+.original-size {
+  flex-direction: column;
+  font-size: 13px;
+}
+.check-colors button {
+  border: 1px solid #89898980;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+}
+.check-colors .alpha {
+  background-size: 10px 10px;
+  background-color: #f8f8f8;
+  background-image: conic-gradient(#c3c3c3 25%, transparent 25% 50%, #c3c3c3 50% 75%, transparent 75%);
+}
+.check-colors button[aria-pressed='true'] {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 2px;
+}
+.pixel-mode {
+  border-radius: 8px;
+  padding: 7px;
+  font: 12px var(--mono);
+}
+.pixel-mode:hover {
+  background: var(--hover);
+}
+.viewer-controls {
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  .viewer-controls {
+    gap: 2px;
+  }
+  .viewer-controls .v-divider {
+    display: none;
+  }
+  .viewer-controls .numeric {
+    min-width: 43px;
+  }
+  .check-colors button {
+    width: 19px;
+    height: 19px;
+  }
+  .check-colors {
+    margin: 0 4px 0 6px;
+  }
+}
+
+.pixel-mode[aria-pressed='true'] {
+  color: var(--accent-ink);
+  background: var(--tint);
+}
+.preview-dialog .recipe-side .asset-actions {
+  gap: 3px;
+}
+.preview-dialog .recipe-side .asset-actions .btn {
+  font-size: 12px;
+  padding: 7px;
+}
+.preview-dialog .recipe-side .asset-actions .btn svg {
+  display: none;
+}
+@media (min-width: 761px) {
+  .recipe-side {
+    width: clamp(338px, 27vw, 406px);
+  }
+}
+.recipe-source {
+  border-left: 2px solid var(--accent);
+  padding: 2px 10px;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.prompt-reader {
+  width: min(680px, 92vw);
+}
+.prompt-reader .dialog-content {
+  white-space: pre-wrap;
+  font-size: 16px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.prompt-text header {
+  gap: 10px;
+}

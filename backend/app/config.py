@@ -7,7 +7,7 @@ from threading import Lock
 from app.models import SettingsUpdate
 
 
-DEFAULTS = {"base_url": "https://www.runninghub.cn", "api_key": "", "mock_mode": True}
+DEFAULTS = {"base_url": "https://www.runninghub.cn", "api_key": "", "mock_mode": True, "vault_server_url": ""}
 
 
 def public_settings(settings: dict) -> dict:

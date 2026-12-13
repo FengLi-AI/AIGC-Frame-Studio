@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
-from app.common import ApiError, now, ok, require_project
+from app.common import ApiError, now, ok, require_canvas_project
 from app.responses import Success, Canvas
 
 
@@ -34,14 +34,14 @@ def canvas_data(conn, project_id: str):
 @router.get("/projects/{project_id}/canvas", response_model=Success[Canvas])
 def get_canvas(project_id: str, request: Request):
     with request.app.state.db.read() as conn:
-        require_project(conn, project_id)
+        require_canvas_project(conn, project_id)
         return ok(canvas_data(conn, project_id))
 
 
 @router.put("/projects/{project_id}/canvas", response_model=Success[Canvas])
 def put_canvas(project_id: str, body: CanvasUpdate, request: Request):
     with request.app.state.db.write() as conn:
-        require_project(conn, project_id)
+        require_canvas_project(conn, project_id)
         current = canvas_data(conn, project_id)
         if body.expected_revision != current["revision"]:
             raise ApiError(409, "CANVAS_REVISION_CONFLICT", "画布已有新版本，请重新加载后再保存")

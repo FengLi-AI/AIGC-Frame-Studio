@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 
+from app.actor import require_admin
+from app.cli_providers import CLI_MODEL_IDS, list_cli_models
 from app.common import ApiError, ok
 from app.model_endpoints import (
     PRESET_IDS, EndpointUpdate, ModelCheck, PublicEndpoint, endpoint_configured,
@@ -7,23 +9,31 @@ from app.model_endpoints import (
 )
 from app.models import Identifier
 from app.responses import ResourceId, Success
+from app.routers.cli_providers import ensure_cli_probed
 from app.services.commercial_client import CommercialClient, CommercialError
 
 router = APIRouter(tags=["模型渠道"])
 
 
 @router.get("/models", response_model=Success[list[PublicEndpoint]])
-def list_models(request: Request):
+async def list_models(request: Request):
+    await ensure_cli_probed(request)
     with request.app.state.db.read() as conn:
         rows = conn.execute("SELECT * FROM model_endpoints ORDER BY rowid").fetchall()
-        return ok([public_endpoint(row) for row in rows])
+        endpoints = [public_endpoint(row) for row in rows]
+        # Existing v1 custom IDs take precedence if they match a new CLI ID.
+        existing_ids = {row["id"] for row in rows}
+        endpoints.extend(model for model in list_cli_models(conn) if model["id"] not in existing_ids)
+        return ok(endpoints)
 
 
-@router.put("/models/{model_id}", response_model=Success[PublicEndpoint])
+@router.put("/models/{model_id}", response_model=Success[PublicEndpoint], dependencies=[Depends(require_admin)])
 def upsert_model(model_id: Identifier, body: EndpointUpdate, request: Request):
     changes = body.model_dump(exclude_none=True)
     with request.app.state.db.write() as conn:
         old = conn.execute("SELECT * FROM model_endpoints WHERE id = ?", (model_id,)).fetchone()
+        if model_id in CLI_MODEL_IDS and old is None:
+            raise ApiError(409, "BUILTIN_MODEL", "请在本机 CLI 渠道设置中管理此模型。")
         if old is None and not (changes.get("name") and changes.get("provider_type")):
             raise ApiError(422, "MODEL_FIELDS_REQUIRED", "新建模型渠道时请填写展示名称和协议类型。")
 
@@ -54,7 +64,7 @@ def upsert_model(model_id: Identifier, body: EndpointUpdate, request: Request):
     return ok(result)
 
 
-@router.delete("/models/{model_id}", response_model=Success[ResourceId])
+@router.delete("/models/{model_id}", response_model=Success[ResourceId], dependencies=[Depends(require_admin)])
 def delete_model(model_id: Identifier, request: Request):
     with request.app.state.db.write() as conn:
         require_endpoint(conn, model_id)
@@ -72,7 +82,7 @@ def delete_model(model_id: Identifier, request: Request):
     return ok({"id": model_id})
 
 
-@router.post("/models/{model_id}/test", response_model=Success[ModelCheck])
+@router.post("/models/{model_id}/test", response_model=Success[ModelCheck], dependencies=[Depends(require_admin)])
 async def test_model(model_id: Identifier, request: Request):
     with request.app.state.db.read() as conn:
         endpoint = dict(require_endpoint(conn, model_id))

@@ -1,0 +1,429 @@
+.binding-choices button,
+.binding-choices strong {
+  min-width: 0;
+  max-width: 100%;
+}
+.binding-choices button {
+  grid-template-columns: minmax(0, 1fr);
+}
+.binding-choices img {
+  object-fit: cover;
+}
+.wf-toolbar,
+.wf-manage,
+.wf-restore,
+.wf-access,
+.wf-drop,
+.wf-order,
+.wf-summary,
+.wf-toggle,
+.wf-kind,
+.wf-image-demo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.wf-manage,
+.wf-restore,
+.wf-toolbar,
+.wf-access {
+  flex-wrap: wrap;
+}
+.wf-toolbar {
+  justify-content: space-between;
+}
+.wf-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+.wf-manage {
+  gap: 18px;
+  padding: 4px 0;
+}
+.wf-manage .wf-remove {
+  color: var(--danger);
+}
+.wf-restore {
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+.wf-identity {
+  display: grid;
+  grid-template-columns: minmax(142px, 26%) 1fr;
+  gap: 24px;
+}
+.wf-picture,
+.wf-details,
+.wf-loader,
+.wf-expanded,
+.wf-preview,
+.wf-paste {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.wf-picture {
+  gap: 8px;
+  align-items: center;
+}
+.wf-cover {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px dashed var(--heavy);
+  font-size: 12px;
+}
+.wf-cover:has(img) {
+  border: 0;
+}
+.wf-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.wf-cover span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.wf-cover img + span {
+  color: white;
+  border-radius: 24px;
+  background: #111a;
+  padding: 6px 11px;
+}
+.wf-cover:hover {
+  outline: 1px solid var(--accent);
+}
+.wf-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wf-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.workflow-editor .field {
+  min-width: 0;
+}
+.workflow-editor small,
+.wf-published small {
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.workflow-editor .wf-title small,
+.wf-published .wf-title small {
+  font-size: 11px;
+}
+.wf-title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  gap: 2px;
+}
+.wf-title strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+.wf-drop {
+  background: var(--wash);
+  border: 1px dashed var(--heavy);
+  border-radius: 10px;
+  padding: 18px 16px;
+  flex-wrap: wrap;
+}
+.wf-drop > .wf-title {
+  flex-basis: 200px;
+}
+.wf-drop > svg {
+  color: var(--accent-ink);
+  flex: none;
+}
+.workflow-editor .wf-drop > .btn {
+  align-self: center;
+}
+.wf-paste textarea {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.wf-browser {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.wf-node-list {
+  max-height: clamp(240px, 41vh, 372px);
+  overscroll-behavior: auto;
+  border-block: 1px solid var(--line);
+}
+.wf-node-list button:not(.text-action) {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  padding: 10px 12px;
+  align-items: center;
+  text-align: left;
+  min-height: 50px;
+  font-size: 13px;
+}
+.wf-node-list button:hover,
+.wf-toggle:hover {
+  background: var(--wash);
+}
+.wf-node-list button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent-ink);
+}
+.wf-node-list button + button {
+  border-top: 1px solid var(--line);
+}
+.wf-node-list code {
+  min-width: 42px;
+  max-width: 18%;
+  text-align: center;
+}
+.wf-slot {
+  width: 28%;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.wf-node-value {
+  width: 22%;
+}
+.wf-node-list > .text-action,
+.wf-node-list > small {
+  display: block;
+  padding: 15px;
+}
+.wf-params {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.wf-params:empty {
+  display: none;
+}
+.wf-params > * + * {
+  border-top: 1px solid var(--line);
+}
+.wf-summary {
+  gap: 5px;
+  padding-right: 10px;
+  min-height: 58px;
+}
+.wf-published .wf-summary {
+  gap: 14px;
+  padding-inline: 18px;
+}
+.wf-default {
+  max-width: 24%;
+}
+.wf-toggle {
+  flex: 1;
+  align-self: stretch;
+  padding: 11px 12px 11px 16px;
+}
+.wf-kind {
+  font-size: 12px;
+  flex: none;
+  color: var(--muted);
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--soft);
+}
+.wf-index {
+  color: var(--hint);
+  font: 12px var(--mono);
+}
+.wf-order {
+  gap: 0;
+}
+.wf-order button {
+  width: 30px;
+  height: 30px;
+}
+.wf-order button:last-child:hover {
+  color: var(--danger);
+}
+.wf-expanded {
+  padding: 18px;
+  background: var(--wash);
+  border-top: 1px solid var(--line);
+}
+.wf-param[data-current='true'] .wf-index,
+.wf-param[data-current='true'] .wf-title strong {
+  color: var(--accent-ink);
+}
+.wf-expanded input,
+.wf-expanded .select,
+.wf-expanded textarea {
+  background: var(--paper);
+}
+.wf-access {
+  gap: 22px;
+  font-size: 13px;
+}
+.wf-empty {
+  padding: 24px;
+  background: var(--wash);
+  border-radius: 10px;
+  text-align: center;
+}
+.wf-preview {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--wash);
+  max-width: 100%;
+}
+.wf-image-demo {
+  height: 78px;
+  border: 1px dashed var(--heavy);
+  border-radius: 10px;
+  justify-content: center;
+  color: var(--muted);
+}
+/* Keep the footer outside the scrolling form. On a small screen a sticky
+   button otherwise sits on top of the import target or an input row. */
+.settings-view:has(.workflow-editor) {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.settings-content:has(.workflow-editor) {
+  height: 100%;
+  width: 100%;
+  padding: 0;
+}
+.settings-content:has(.workflow-editor) > header {
+  display: none;
+}
+.setting-stack.workflow-editor {
+  --editor-width: min(92%, 786px);
+  height: 100%;
+  gap: 0;
+}
+.wf-scroll {
+  min-height: 0;
+  flex: 1;
+  scroll-padding-block: 20px;
+}
+.wf-page,
+.wf-actions {
+  width: var(--editor-width);
+  margin-inline: auto;
+}
+.wf-page {
+  padding: clamp(22px, 3vw, 42px) 0 20px;
+}
+.wf-actions {
+  flex: none;
+  padding: 8px 0 14px;
+}
+.wf-actions .save-line {
+  position: static;
+  gap: 12px;
+}
+.binding-choices ~ form .save-line {
+  position: static;
+}
+.wf-actions > .form-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+@media (max-width: 960px) {
+  .wf-identity {
+    gap: 16px;
+  }
+  .wf-toolbar,
+  .wf-manage {
+    gap: 9px;
+  }
+  .wf-drop > .wf-title {
+    flex-basis: 65%;
+  }
+  .wf-index,
+  .wf-node-value {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .wf-identity,
+  .wf-grid,
+  .wf-grid.three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .wf-picture {
+    align-items: flex-start;
+  }
+  .wf-cover {
+    max-width: 180px;
+  }
+  .wf-default,
+  .wf-download {
+    display: none;
+  }
+  .wf-summary {
+    padding-right: 4px;
+    gap: 2px;
+  }
+  .wf-toggle {
+    gap: 5px;
+    padding: 10px 6px;
+  }
+  .wf-kind {
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+  .wf-order button {
+    width: 26px;
+  }
+  .wf-node-list button:not(.text-action) {
+    gap: 6px;
+    padding: 8px 5px;
+  }
+  .wf-slot {
+    font-size: 11px;
+  }
+  .setting-stack.workflow-editor {
+    --editor-width: calc(100% - 24px);
+  }
+  .wf-actions {
+    padding: 6px 0;
+  }
+  .wf-actions .save-line {
+    gap: 6px;
+    padding: 10px;
+  }
+  .wf-actions .save-line small {
+    flex: 1;
+  }
+  .wf-expanded,
+  .wf-drop {
+    padding: 14px;
+  }
+  .wf-actions .save-line .fill {
+    display: none;
+  }
+}

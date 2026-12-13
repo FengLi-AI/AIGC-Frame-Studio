@@ -1,5 +1,6 @@
 """按执行渠道区分已登记工作流表单和早期通用模板表单。"""
 
+import re
 from typing import Any
 
 
@@ -113,3 +114,24 @@ TEMPLATE_WORKFLOWS = {
     "graphic_asset_icon": ("WF2",),
     "image_refine_inpaint": ("WF4A", "WF4B"),
 }
+
+
+def recommend_template(prompt: str, has_reference_images: bool) -> str | None:
+    """Match the creation page's four template intents in the same priority order."""
+    # A sketch can be an illustration inside a poster. Don't turn a layout brief
+    # into a two-image space rendering just because it mentions line drawings.
+    if re.search(r"海报|版式|排版|折页|邀请函", prompt) and not re.search(
+        r"白模转|线稿转|透明底|免抠|抠图|替换|换成|改成|去掉|重绘|高清放大|精修", prompt
+    ):
+        return None
+    if re.search(r"白模|素模|线稿|sketchup|\bsu\b|3ds|c4d|毛坯|体块|模型转|草图转|转效果图", prompt, re.I):
+        return "white_model_render"
+    if re.search(r"图标|3d\s*icons?|(?<![a-z])icons?(?![a-z])|透明底|免抠|抠图|png\s*素材|贴纸|徽章|平面素材|导视标识|logo\s*素材", prompt, re.I):
+        return "graphic_asset_icon"
+    if re.search(r"局部|修改|替换|换成|改成|去掉|消除|重绘|高清放大|变清晰|精修|换材质|换灯光|去杂物", prompt):
+        return "image_refine_inpaint"
+    if re.search(r"海报|排版|版式|主视觉|底纹|平面稿", prompt):
+        return None
+    if re.search(r"展厅|展馆|美陈|快闪|展台|展位|中庭装置|博物馆|规划馆|门头|展陈|人文走廊|长廊|文化墙|序厅|空间方案", prompt):
+        return "white_model_render" if has_reference_images else "concept_generate"
+    return None

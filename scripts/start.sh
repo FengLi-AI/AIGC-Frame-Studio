@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Finder supplies a minimal PATH to .command launchers.
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+case "${1:-}" in
+    ""|--setup-only) ;;
+    *) echo "用法  bash scripts/start.sh [--setup-only]" >&2; exit 2 ;;
+esac
 root="$(cd "$(dirname "$0")/.." && pwd)"
 backend="$root/backend"
 venv="$backend/.venv"
 port="${AIGC_PORT:-8000}"
+if [[ ! "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
+    echo "AIGC_PORT 需要是 1 到 65535 之间的端口号。" >&2
+    exit 2
+fi
 url="http://127.0.0.1:$port"
 
 if [[ ! -x "$venv/bin/python" ]]; then
@@ -26,10 +36,26 @@ if [[ ! -f "$venv/.aigc-requirements" ]] || ! cmp -s "$backend/requirements.txt"
     cp "$backend/requirements.txt" "$venv/.aigc-requirements"
 fi
 
+# Build before importing FastAPI so new checkouts serve the workspace on
+# one port. Never replace an existing bundle selected by the native launcher.
+if [[ ! -f "$root/frontend/dist/index.html" && -f "$root/frontend/package.json" ]]; then
+    if ! command -v npm >/dev/null 2>&1 || ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 20 ? 1 : 0)' 2>/dev/null; then
+        echo "首次构建需要 Node.js 和 npm，建议安装 Node.js 22 或更高版本。" >&2
+        exit 1
+    fi
+    (
+        cd "$root/frontend"
+        if [[ ! -x node_modules/.bin/vite ]]; then npm ci --no-audit --no-fund; fi
+        npm run build
+    )
+fi
+if [[ "${1:-}" == "--setup-only" ]]; then
+    echo "依赖和前端已准备就绪。"
+    exit 0
+fi
+
 api_pid=""
-ui_pid=""
 cleanup() {
-    if [[ -n "$ui_pid" ]]; then kill "$ui_pid" 2>/dev/null || true; fi
     if [[ -n "$api_pid" ]]; then kill "$api_pid" 2>/dev/null || true; fi
     wait 2>/dev/null || true
 }
@@ -55,18 +81,8 @@ wait_ready "$url/api/v1/health" "$api_pid"
 page="$url/docs"
 if [[ -f "$root/frontend/dist/index.html" ]]; then
     page="$url/"
-elif [[ -f "$root/frontend/package.json" ]]; then
-    cd "$root/frontend"
-    if [[ ! -d node_modules ]]; then
-        if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
-    fi
-    # 直接启动 Vite，退出时一并回收其进程。
-    ./node_modules/.bin/vite --host 127.0.0.1 --port 5173 --strictPort &
-    ui_pid=$!
-    page="http://127.0.0.1:5173"
-    wait_ready "$page/" "$ui_pid"
 fi
-echo "已启动：$page"
+echo "已启动 $page"
 if [[ "${AIGC_NO_BROWSER:-0}" != 1 ]]; then
     if command -v open >/dev/null; then open "$page"; elif command -v xdg-open >/dev/null; then xdg-open "$page"; fi
 fi

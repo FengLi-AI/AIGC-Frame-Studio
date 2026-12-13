@@ -9,11 +9,23 @@ API = "/api/v1"
 EXPECTED = {
     "/health": ["get"], "/settings": ["get", "put"], "/settings/test-runninghub": ["post"],
     "/projects": ["get", "post"], "/projects/{project_id}": ["patch", "delete"],
-    "/templates": ["get"], "/templates/{template_id}/binding": ["put"], "/assets/upload": ["post"],
+    "/templates": ["get", "post"], "/templates/{template_id}": ["put", "delete"],
+    "/templates/{template_id}/definition": ["get"], "/templates/{template_id}/restore": ["post"], "/templates/{template_id}/binding": ["put"], "/assets/upload": ["post"],
     "/assets/{asset_id}/file": ["get"], "/assets/{asset_id}": ["patch"],
     "/projects/{project_id}/assets": ["get"], "/tasks": ["post"], "/tasks/{task_id}": ["get"],
     "/projects/{project_id}/tasks": ["get"], "/projects/{project_id}/canvas": ["get", "put"],
     "/models": ["get"], "/models/{model_id}": ["put", "delete"], "/models/{model_id}/test": ["post"],
+    "/cli-providers": ["get"], "/cli-providers/{provider_id}": ["put"], "/cli-providers/{provider_id}/detect": ["post"],
+    "/llm/config": ["get", "put"], "/llm/test": ["post"], "/prompt-optimizer/config": ["get", "put"],
+    "/prompts/optimize": ["post"], "/prompts/recommend-template": ["post"], "/creation/tasks": ["get"],
+    "/tasks/{task_id}/candidates/{index}": ["get"], "/tasks/{task_id}/choose": ["post"],
+    "/vault/my-submissions": ["get"], "/vault/submissions": ["post", "get"], "/vault/uploads": ["post"], "/vault/statuses": ["get"],
+    "/vault/items": ["get"], "/vault/items/{vault_id}": ["delete", "get"],
+    "/vault/submissions/{vault_id}/review": ["post"], "/vault/submissions/{vault_id}/reclassify": ["post"],
+    "/vault/items/{vault_id}/file": ["get"], "/vault/items/{vault_id}/refs/{ref_index}": ["get"],
+    "/vault/items/{vault_id}/svg": ["get"], "/vault/items/{vault_id}/import-to-project": ["post"],
+    "/vault/items/{vault_id}/track": ["post"], "/style-presets": ["get"],
+    "/style-presets/{preset_id}/use": ["post"], "/style-presets/{preset_id}": ["delete"],
 }
 
 

@@ -27,6 +27,7 @@ class Failure(BaseModel):
 
 
 class Health(BaseModel):
+    active_tasks: int = 0
     mode: Literal["mock", "live"]
     version: str
 
@@ -35,6 +36,7 @@ class Settings(BaseModel):
     base_url: str
     mock_mode: bool
     api_key: str
+    vault_server_url: str = ""
 
 
 class ConnectionCheck(BaseModel):
@@ -47,6 +49,7 @@ class ResourceId(BaseModel):
 
 
 class Project(ResourceId):
+    kind: Literal["canvas", "creation_stream"]
     name: str
     description: str
     cover_asset_id: str | None
@@ -57,6 +60,9 @@ class Project(ResourceId):
 
 
 class Template(ResourceId):
+    revision: int
+    custom_form: bool
+    cover_url: str
     name: str
     category: Literal["spatial", "graphic", "refine"]
     description: str
@@ -87,6 +93,7 @@ class Task(ResourceId):
     client_request_id: str
     model_id: str | None = None
     workflow_code: str | None = None
+    workflow_name: str | None = None
     runninghub_id: str | None = None
     submitted_prompt: str | None = None
     project_id: str
@@ -100,6 +107,8 @@ class Task(ResourceId):
     progress: int
     remote_task_id: str | None
     error_message: str | None
+    error_code: str | None = None
+    candidate_count: int = 0
     cost_info: dict[str, Any]
     output_asset_ids: list[str]
     output_assets: list[Asset]

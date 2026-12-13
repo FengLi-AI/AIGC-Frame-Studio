@@ -4,14 +4,20 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from app.cli_providers import initialize_cli
+from app.common import CREATION_STREAM_ID, now
+from app.starter import install_examples
 from app.template_data import TEMPLATES
 from app.model_endpoints import PRESETS
+from app.services.prompt_optimizer import initialize_llm
 from app.services.runninghub_presets import DEFAULT_WORKFLOWS, WORKFLOW_IDS
+from app.vault_store import VAULT_SCHEMA, migrate_vault_sources
 
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+    kind TEXT NOT NULL DEFAULT 'canvas' CHECK(kind IN ('canvas','creation_stream')),
     cover_asset_id TEXT REFERENCES assets(id) ON DELETE SET NULL,
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
@@ -57,8 +63,34 @@ CREATE TABLE IF NOT EXISTS pending_file_deletes (file_path TEXT PRIMARY KEY);
 """
 
 
+def initialize_projects(conn: sqlite3.Connection):
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(projects)")}
+    if "kind" not in columns:
+        conn.execute("""ALTER TABLE projects ADD COLUMN kind TEXT NOT NULL DEFAULT 'canvas'
+                        CHECK(kind IN ('canvas','creation_stream'))""")
+    # Older clients always created proj_<uuid> projects. No history is
+    # reassigned: the global stream starts empty on upgrade.
+    timestamp = now()
+    conn.execute(
+        """INSERT INTO projects (id, kind, name, description, created_at, updated_at)
+           VALUES (?, 'creation_stream', '创作流', '', ?, ?) ON CONFLICT(id) DO NOTHING""",
+        (CREATION_STREAM_ID, timestamp, timestamp),
+    )
+    row = conn.execute("SELECT kind FROM projects WHERE id=?", (CREATION_STREAM_ID,)).fetchone()
+    if row["kind"] != "creation_stream":
+        raise RuntimeError("已有画布项目占用系统保留 ID creation_stream，请先迁移该项目。")
+
+
 def initialize_templates(conn: sqlite3.Connection):
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(templates)")}
+    for name, declaration in (
+        ("workflow_config_json", "TEXT"),
+        ("cover_url", "TEXT NOT NULL DEFAULT ''"),
+        ("archived", "INTEGER NOT NULL DEFAULT 0"),
+        ("revision", "INTEGER NOT NULL DEFAULT 1"),
+    ):
+        if name not in columns:
+            conn.execute(f"ALTER TABLE templates ADD COLUMN {name} {declaration}")
     if "builtin_routing" not in columns:
         # v1.1 had no ownership flag. Only the four untouched, unbound
         # defaults should acquire built-in routes; existing bindings win.
@@ -76,12 +108,22 @@ def initialize_templates(conn: sqlite3.Connection):
             """INSERT INTO templates (id, name, category, description, ui_schema_json,
                        execution_mode, runninghub_id, builtin_routing)
                VALUES (?, ?, ?, ?, ?, 'runninghub_workflow', ?, 1)
-               ON CONFLICT(id) DO UPDATE SET description=excluded.description,
+               ON CONFLICT(id) DO UPDATE SET description=CASE WHEN templates.revision=1
+                   THEN excluded.description ELSE templates.description END,
                    execution_mode=excluded.execution_mode, runninghub_id=excluded.runninghub_id,
                    ui_schema_json=excluded.ui_schema_json
                WHERE templates.builtin_routing=1""",
             (key, name, category, description, json.dumps({"fields": fields}, ensure_ascii=False), primary),
         )
+    # Tasks reference templates via a foreign key. Free creation needs a
+    # stable target without becoming a fifth card in the v1 template gallery.
+    conn.execute(
+        """INSERT INTO templates (id, name, category, description, ui_schema_json, builtin_routing)
+           VALUES ('free_create', '自由创作', 'graphic', '', ?, 0)
+           ON CONFLICT(id) DO NOTHING""",
+        (json.dumps({"fields": [{"key": "prompt", "type": "textarea", "label": "画面描述", "required": True}]},
+                    ensure_ascii=False),),
+    )
 
 
 class Database:
@@ -133,10 +175,11 @@ class Database:
         conn = self.connect()
         try:
             conn.execute("PRAGMA journal_mode=WAL")
-            conn.executescript(SCHEMA)
+            conn.executescript("BEGIN;\n" + SCHEMA + VAULT_SCHEMA + "\nCOMMIT;")
         finally:
             conn.close()
         with self.write() as db:
+            migrate_vault_sources(db)
             columns = {row["name"] for row in db.execute("PRAGMA table_info(tasks)")}
             if "model_id" not in columns:
                 db.execute("ALTER TABLE tasks ADD COLUMN model_id TEXT")
@@ -146,4 +189,13 @@ class Database:
                    VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING""",
                 PRESETS,
             )
+            # The reserved stream survives even if every board and library entry is deleted.
+            empty = not db.execute('SELECT 1 FROM projects LIMIT 1').fetchone() and not db.execute(
+                'SELECT 1 FROM vault_items LIMIT 1'
+            ).fetchone()
+            initialize_projects(db)
             initialize_templates(db)
+            initialize_cli(db)
+            initialize_llm(db)
+            if empty and os.getenv('AIGC_SEED_EXAMPLES', '1') != '0':
+                install_examples(db, self.path.parent)

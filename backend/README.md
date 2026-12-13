@@ -1,8 +1,27 @@
 # AIGC 图像生产平台后端
 
-在 macOS 上双击项目目录中的 `启动-AIGC-Design-Canvas.command`。首次启动需要 Python 3.10+ 和网络来安装依赖。启动窗口按 Ctrl+C 可以停止服务。
+从项目根目录运行 `bash scripts/start.sh`。首次启动需要 Python 3.10+、Node.js、npm 和安装依赖的网络。可在 [API 页面](http://127.0.0.1:8000/docs) 查看请求字段并测试接口。按 Ctrl+C 停止服务。
 
-当前只有后端时，浏览器会打开 `http://127.0.0.1:8000/docs`，可逐个展开接口、查看字段并发起请求。Gemini 的前端接入后，启动脚本会优先打开已构建的页面；仅有 Vite 源码时会一起启动开发服务器。
+## v2.1 工作流与示例数据
+
+只有初次创建工作区时才会安装 [starter](starter/) 内置数据。已有的项目、任务与团队库按原数据读取。设置 `AIGC_SEED_EXAMPLES=0` 后首次启动可获得空白工作区。可用 `AIGC_STORAGE_DIR` 隔离不同的测试与生产数据。
+
+以下路径相对于 `/api/v1`。发布、读取配置、修改、删除、恢复均要求明确的 `X-Actor-Role: admin`。本地角色由请求头声明，请保持后端仅在可信网络内可用。
+
+| 方法和路径 | 用途 |
+| --- | --- |
+| `GET /templates` | 列出可用表单。只包含开放字段，隐藏完整节点图、直连服务地址和固定参数 |
+| `POST /templates` | 新增自定义工作流，传入 `WorkflowSpec` |
+| `GET /templates/{id}/definition` | 管理员读取完整定义和修订号 |
+| `PUT /templates/{id}` | 带当前 `revision` 保存。仅改内置名称或简介时可用 `preserve` 保留原路由 |
+| `DELETE /templates/{id}?revision=…` | 下架入口并移除自定义配置，历史任务和图像仍保留 |
+| `POST /templates/{id}/restore` | 恢复内置工作流。仍在用的工作流需在查询参数中传入当前 `revision` |
+
+`WorkflowSpec` 包含名称、分类、说明、封面、执行渠道、目标和表单。每项参数都用 `key` 对应任务输入，用 `nodeId` 与 `fieldName` 指向一个节点输入。`visible=false` 使用后端固定值。提交时服务端会复查必填项、范围、步长和选项。修订号冲突会返回 409，请刷新表单后重新核对。任务可通过 `expected_route` 同时指定执行模式、目标和表单修订号。
+
+- `runninghub_workflow` 和 `runninghub_webapp` 的 `target` 分别为工作流 ID 和应用 ID。使用已配置的 RunningHub 服务发送节点参数。
+- `comfyui` 的 `target` 是服务根地址，`graph` 为 API 格式的节点图。`output_node` 指定收图节点，留空时优先收取正式输出。回环服务可直接连接，其他根地址请在启动前用 `AIGC_COMFYUI_SERVERS` 登记，多个地址以英文逗号分隔。不会向直连服务传递 RunningHub 凭据。服务端在 `/upload/image` 上传所需文件，向 `/prompt` 提交，在 `/history/{prompt_id}` 查询结果，经 `/view` 下载图片。
+- 请只导入已检查的工作流。原图可能携带生成参数。直连服务若未返回排队回执，请先检查该服务的任务记录，避免重复提交。可参考[完整操作步骤](../README.md)和[尺寸适配示例](../frontend/public/examples/board-resize.api.json)。
 
 ## 亲手跑通第一张演示图
 
@@ -27,7 +46,7 @@
 
 默认 API 地址为 `http://127.0.0.1:8000/api/v1`。Vite 使用 `localhost:5173` 或 `127.0.0.1:5173` 均可跨域访问。OpenAPI 契约可从 `/openapi.json` 获取。列表接口的 `data` 是数组，素材文件接口直接返回图片字节。
 
-- `GET /templates` 按 PRD 顺序返回四个模板。`ui_schema.fields[].key` 对应任务 `inputs`，包含控件类型、中文标签、选项、默认值和必填条件。
+- `GET /templates` 默认返回四个内置工作流，随后可由管理员增减。`ui_schema.fields[].key` 对应任务 `inputs`，包含控件类型、中文标签、选项、默认值和必填条件。
 - `POST /tasks` 先返回已入库的任务。前端可以每两秒查询任务，刷新时通过 `GET /projects/{project_id}/tasks` 恢复。`execution_mode` 是该任务实际使用的模式，`inputs` 是提交原值，`effective_inputs` 包含当次实际采用的默认值。SQLite 保留节点绑定快照、父素材和远端任务号。
 - `PUT /projects/{project_id}/canvas` 带上上次读取的 `expected_revision`。遇到 HTTP 409 时应重新取得画布并处理冲突。已有节点或连线时清空整幅画布也会返回 409。
 - 原图、遮罩和成图分别保存在项目根目录的 `storage/uploads/`、`storage/masks/` 和 `storage/outputs/`。任务、项目、素材信息和模板映射保存在 `storage/app.db`，RunningHub 的站点、全局 Mock 开关和 RunningHub 密钥保存在 `storage/config.json`。商业渠道及其各自的密钥保存在 SQLite 的 `model_endpoints` 表中。`AIGC_STORAGE_DIR` 可以指定独立的存储目录。一份目录同时由一个后端进程使用。
@@ -55,7 +74,7 @@ WF1 的画幅对应工作流登记的实际像素。`16:10` → 1280×768，`1:1
 
 未配置翻译或服务超时、出错时，继续使用原提示词。英文输入直接使用原文。WF3A 接收中文，由其工作流内部的翻译节点处理。
 
-**自定义绑定**继续使用 `PUT /api/v1/templates/{template_id}/binding`。已有的自定义 RunningHub 或商业模型绑定在升级时保留。`GET /api/v1/templates` 返回的 `builtin_routing` 表示是否使用预设，`workflow_ids` 列出该预设的全部分支。要恢复某个模板的预设，提交 `runninghub_workflow`、该模板的主工作流 ID（WF1、WF2、WF3A 或 WF4A）及空的 `field_mappings`。
+**兼容旧版绑定** 支持未启用节点编辑器的内置工作流，使用 `PUT /api/v1/templates/{template_id}/binding`。已有的自定义 RunningHub 或商业模型绑定在升级时保留。`GET /api/v1/templates` 返回的 `builtin_routing` 表示是否使用预设，`workflow_ids` 列出该预设的全部分支。要恢复某个模板的预设，提交 `runninghub_workflow`、该模板的主工作流 ID（WF1、WF2、WF3A 或 WF4A）及空的 `field_mappings`。
 
 ## 通过商业模型生成图片（v1.1）
 
@@ -71,7 +90,7 @@ WF1 的画幅对应工作流登记的实际像素。`16:10` → 1280×768，`1:1
 
 **测试连接**（`POST /api/v1/models/{model_id}/test`）只读取模型信息。若中转站未开放模型信息接口，这一步可能失败；实际生图、出图质量和计费需要单独验证。
 
-**选择渠道**时，全局 Mock 优先。关闭 Mock 后，任务请求的 `model_id` 优先于模板绑定。也可以对模板保存 `{"execution_mode":"model_api","model_id":"gpt_image"}`，前端原有的 `runninghub_id` 写法同样有效。商业渠道使用自己的密钥，可独立于 RunningHub 使用。渠道的 `enabled` 控制自由生成列表，隐藏渠道后，已有模板绑定仍可使用它。
+**选择渠道**时，全局 Mock 优先。关闭 Mock 后，普通模板中任务请求的 `model_id` 优先于模板绑定。节点编辑器管理的工作流禁止覆盖执行渠道。也可以对模板保存 `{"execution_mode":"model_api","model_id":"gpt_image"}`，前端原有的 `runninghub_id` 写法同样有效。商业渠道使用自己的密钥，可独立于 RunningHub 使用。渠道的 `enabled` 控制自由生成列表，隐藏渠道后，已有模板绑定仍可使用它。
 
 **带参考图生成**时，先上传素材，再把素材 ID 传入 `inputs.style_image_asset_id` 或 `inputs.base_image_asset_id`。关闭了参考图能力的渠道会在生成前提示。生成结果通过任务的 `output_assets[].url` 读取；上游返回临时 URL 或 base64 均转存为本地图片。发生断线时，前端应继续用原 `client_request_id` 查询或重试，避免将同一次操作提交为新的付费任务。
 

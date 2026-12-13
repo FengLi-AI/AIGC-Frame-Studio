@@ -1,11 +1,13 @@
 import logging
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.common import ApiError, new_id, now, ok, require_project
+from app.common import ApiError, new_id, now, ok, require_canvas_project
 from app.responses import Success, Project, ResourceId
+from app.services.cli_choices import LIMIT, candidate_path
 
 
 router = APIRouter(tags=["项目"])
@@ -28,6 +30,7 @@ class ProjectCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1)
     description: str = ""
+    kind: Literal["canvas"] = "canvas"
 
 
 class ProjectUpdate(BaseModel):
@@ -69,7 +72,7 @@ def cleanup_deleted_files(db, storage: Path):
 @router.get("/projects", response_model=Success[list[Project]])
 def list_projects(request: Request):
     with request.app.state.db.read() as conn:
-        rows = conn.execute(PROJECT_QUERY + " ORDER BY p.updated_at DESC, p.rowid DESC").fetchall()
+        rows = conn.execute(PROJECT_QUERY + " WHERE p.kind = 'canvas' ORDER BY p.updated_at DESC, p.rowid DESC").fetchall()
     return ok([project_dict(row) for row in rows])
 
 
@@ -92,7 +95,7 @@ def update_project(project_id: str, body: ProjectUpdate, request: Request):
     if not changes or any(changes.get(key, "") is None for key in ("name", "description")):
         raise ApiError(422, "INVALID_PROJECT_UPDATE", "请提供要更新的项目信息，名称和描述不能为 null")
     with request.app.state.db.write() as conn:
-        require_project(conn, project_id)
+        require_canvas_project(conn, project_id)
         if (cover_id := changes.get("cover_asset_id")) is not None:
             cover = conn.execute(
                 "SELECT id FROM assets WHERE id = ? AND project_id = ? AND kind != 'mask'",
@@ -112,7 +115,7 @@ def update_project(project_id: str, body: ProjectUpdate, request: Request):
 def delete_project(project_id: str, request: Request):
     state = request.app.state
     with state.db.write() as conn:
-        require_project(conn, project_id)
+        require_canvas_project(conn, project_id)
         active = conn.execute(
             "SELECT 1 FROM tasks WHERE project_id = ? AND status IN ('queued', 'running') LIMIT 1",
             (project_id,),
@@ -124,6 +127,10 @@ def delete_project(project_id: str, request: Request):
                SELECT file_path FROM assets WHERE project_id = ?""",
             (project_id,),
         )
+        for task in conn.execute("SELECT id FROM tasks WHERE project_id=? AND phase='cli_choices'", (project_id,)):
+            for i in range(LIMIT):
+                relative = candidate_path(state.storage, task["id"], i).relative_to(state.storage)
+                conn.execute("INSERT OR IGNORE INTO pending_file_deletes(file_path) VALUES (?)", (str(relative),))
         conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
     cleanup_deleted_files(state.db, state.storage)
     return ok({"id": project_id})

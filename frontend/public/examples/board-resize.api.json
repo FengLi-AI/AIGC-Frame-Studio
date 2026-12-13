@@ -1,0 +1,23 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "board.png" },
+    "_meta": { "title": "上传展板原图" }
+  },
+  "2": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": ["1", 0],
+      "upscale_method": "lanczos",
+      "width": 1200,
+      "height": 800,
+      "crop": "center"
+    },
+    "_meta": { "title": "适配交付尺寸" }
+  },
+  "3": {
+    "class_type": "SaveImage",
+    "inputs": { "images": ["2", 0], "filename_prefix": "AIGC-Hub/Board" },
+    "_meta": { "title": "保存展板" }
+  }
+}

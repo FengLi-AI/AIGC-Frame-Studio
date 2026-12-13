@@ -1,88 +1,103 @@
-# AIGC-Design-Canvas
+# AIGC-Design-Canvas · AIGC-Hub v2.1
 
-面向**平面设计师**与**空间 / 展陈设计师**的本地 AIGC 图像生产工作台，将「垂类创作模板广场」、「无限画布多方案探索」与「多引擎算力路由」整合在同一套极简高审美界面中，助力设计团队高效完成从概念发散、白模转效果图、平面素材生成到局部精修的全流程图像生产。
+面向展陈与广告设计团队的本地图像工作台。平面设计师可以制作主视觉和透明底素材，空间设计师可以从白模探索材质、灯光和造型。作品可送入项目画布继续修改，团队认可的方案可连同参考图和参数一起入库。
 
----
+[下载 v2.1 源码包](https://github.com/FengLi-AI/AIGC-Design-Canvas/archive/refs/tags/v2.1.zip) · [查看完整资产库](frontend/previews/v21-library.png) · [查看工作流编辑器](frontend/previews/v21-workflow.png) · [后端接口](backend/README.md)
 
-## 适用人群与业务场景
+![创作台的中文输入框、工作流工具和风格模板](frontend/previews/v21-studio.png)
 
-- **空间与展陈设计师**：展厅概念方案发散、SketchUp / 3ds Max / C4D 白模锁结构转真实效果图、展台灯光与材质局部精修、商业快闪与艺术博物馆空间灵感探索。
-- **平面与视觉设计师**：展墙版式参考、导览 Icon 与透明底 PNG 视觉元素生成、艺术装饰图形与商业美陈物料视觉提案。
-- **设计团队与管理者**：统一管理工作流绑定与模型路由配置，支撑项目级资产沉淀、原图对比与参数追溯。
+## 首次运行
 
----
+需要 **Python 3.10+、Node.js 和 npm**，推荐 Python 3.12、Node.js 22.18 或更高版本。第一次安装依赖需要联网。下载并解压项目，在项目根目录打开终端。
 
-## 核心功能（v1.0）
+**macOS 或 Linux**
 
-### 1. 「创作」垂类工作台
-- **40 个展陈与视觉垂类模板体系**：覆盖 **空间方向**（白模转图、空间概念、局部微调、造型参考）、**平面方向**（排版素材、Icon 与标识、装饰图形、美陈物料）与 **四大业务场景**（商业快闪、科技展厅、艺术博物馆、文旅景区），支持分类筛选、热门/推荐/收藏切换、关键词搜索与使用量统计。
-- **四大核心生产工作流**：
-  - **白模转效果图**：支持商业渲染与开源 Depth + Redux 渲染引擎切换，严格保留白模透视与造型结构，赋予真实材质与光影。
-  - **概念灵感生成**：支持文生概念图与参考图重绘双模式，自由选择画幅比例与批量出图张数。
-  - **平面素材与 Icon 生成**：快速产出透明底 PNG 图标、3D 视觉元素与平面装饰素材。
-  - **效果图优化与局部调整**：支持局部指令改图、独立无损画笔涂抹遮罩重绘，以及 2K / 4K 高清放大精修。
-- **展开式生成流**：支持向左展开为「分类 + 单列模板 + 实时生成流 + 底部横版创作栏」三栏工作台，实时追踪生成进度，成图可一键对比、标记采用、下载原图或送进画布深化。
-
-### 2. 「画布」无限视觉白板
-- **类 Figma 流畅交互体验**：支持触控板双指平移 / 双指捏合缩放、鼠标中键拖动 / 滚轮缩放、拖拽图片直入画布、`⌘V` 粘贴截图、框选多选、角点等比缩放、网格自动整理与多步撤销重做。
-- **智能对齐与带间距吸附**：拖动图片自动呈现边缘/中心对齐引导线，靠近相邻作品时按舒适留白间距自动吸附，支持 `Shift` 锁定横竖轴平移。
-- **清晰分支血缘与无缝占位动效**：选中画布任意图片点击生成，自动在原图右侧顶部齐平排布对应比例的「正在生成」占位框（黑白流动渐变文字，随浅/深主题自动适配），成图后原位无缝替换并自动连接语义血缘曲线。
-- **原图对比与局部涂抹**：双击任意作品即可进入左右滑动分屏对比视图（附完整提示词、尺寸与引擎参数追溯）；支持弹出无损 PNG 画笔遮罩编辑器，精准锁定局部修改区域。
-- **图层面板与导航雷达**：左侧集成画布图层节点、项目资产库、任务历史与实时 Mini-map 导航雷达。
-
-### 3. 多引擎算力路由与外观系统
-- **统一模型路由器（Model Router）**：后端同时兼容 **RunningHub ComfyUI 工作流 / AI 应用 API** 与 **商业 / 开源生图模型 API**（OpenAI Images、OpenAI Chat Image、Gemini 原生协议，可配置 Nano Banana、Seedream、GPT-Image、FLUX 等），支持按场景自动路由或画布内手动切换，并内置防重复提交与成图自动本地落盘机制。
-- **四模式外观主题**：支持 **浅色 / 深色 / 跟随系统 / 日出日落** 自动切换。
-- **分角色工作视角**：支持普通同事、设计总监（模板管理与工作流绑定）、系统管理员（模型路由与 API 后台配置）分层入口。
-
----
-
-## 技术栈
-
-- **前端**：React 18 + TypeScript + Vite + Tailwind CSS + Framer Motion + Phosphor Icons
-- **后端**：Python FastAPI + SQLite + Uvicorn（含完整自动化接口与管线测试）
-- **本地运行**：内置 macOS 原生图形启动器源码（Swift / AppKit）与一键启动脚本
-
----
-
-## 快速启动
-
-### 1. 准备后端环境
 ```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+bash scripts/start.sh
 ```
 
-### 2. 构建前端静态资源
+macOS 也可以双击根目录的 `启动-AIGC-Design-Canvas.command`。脚本创建 Python 虚拟环境，安装依赖，在缺少前端构建时自动构建，然后打开 [本机工作台](http://127.0.0.1:8000/)。按 Ctrl+C 停止。端口占用时可用 `AIGC_PORT=8010 bash scripts/start.sh`。
+
+**Windows PowerShell**
+
+```powershell
+py -3 -m venv backend\.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+启动后打开 [本机工作台](http://127.0.0.1:8000/)。开发时可另开终端执行 `npm --prefix frontend run dev` 使用热更新。
+
+**无需填写密钥即可体验。** 新安装默认模拟生图。可直接看样图、在画布上操作、复用参数、提交审批。真实生图由系统管理员在「设置 → RunningHub 与服务」中启用。请在提交前看清渠道提示，真实请求可能消耗积分或订阅额度。提示词优化、分类和连接测试会使用已配置的服务。
+
+## 打开就能看的作品
+
+首次创建工作区会从 [内置内容](backend/starter/) 复制 **11 条团队资产、4 个团队风格模板和 4 个可编辑的项目**。风格模板关联相应资产，同一件作品在资产库只占一张卡片。图片、图层、连线和项目配方都保存在本地，启动时不会向渠道发任务。
+
+| 画布项目 | 素材数 | 可以试的操作 |
+| --- | ---: | --- |
+| 评测 A｜滨海设计周 | 3 | 对照空间灯光与平面方案，切换项目封面 |
+| 评测 B｜材料快闪 | 4 | 放大查看画面细节，复用出图参数 |
+| v2.1｜蓝线科技馆提案 | 2 | 对比展墙的冷光与木质版本，选中底图继续创作 |
+| 评测 C｜海岸巡展 | 5 | 查看多张方案的编排、连线与复制图层 |
+
+![海岸巡展画布，含原图、局部修改结果、素材和导航雷达](frontend/previews/v21-board.png)
+
+[看项目列表](frontend/previews/v21-projects.png) · [看 11 条团队资产](frontend/previews/v21-library.png)
+
+**已有工作区保持原样**，删除示例后重启也不会重新出现。需从空白开始时，首次启动前设置 `AIGC_SEED_EXAMPLES=0`。想单独体验一套全新示例时，用不同目录和端口启动，不要删除旧数据库。
+
 ```bash
-cd frontend
-npm install
-npm run build
+AIGC_STORAGE_DIR="$PWD/storage/try-v21" AIGC_PORT=8010 bash scripts/start.sh
 ```
 
-### 3. 启动本地服务
-```bash
-cd backend
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-启动后在浏览器访问 `http://127.0.0.1:8000/` 即可使用（macOS 也可编译 `scripts/launcher.swift` 生成双击即用的桌面启动器）。
+## 团队怎样一起用
 
-### 运行后端测试
-```bash
-cd backend
-.venv/bin/pytest
-```
+在右上角头像切换本机身份。
 
----
+| 身份 | 常用流程 |
+| --- | --- |
+| 普通同事 | 写中文需求或选风格模板 → 传参考图、优化提示词 → 看创作记录 → 送入画布或申请入库 |
+| 设计总监 | 在审批页看大图、长提示词与参考图 → 调整标签或退回 → 批准团队作品与风格模板。保留原有渠道绑定入口 |
+| 系统管理员 | 管理模型和真实模式 → 接入团队工作流 → 选择公开参数并预览 → 发布到创作台和画布 |
 
-## 目录结构
+本机角色共用项目和任务，身份由本机客户端声明。仅在受信任的环境中使用，默认监听回环地址。跨机器部署前请自行配置访问控制和身份认证。
 
-```text
-AIGC-Design-Canvas/
-├── backend/            # FastAPI 后端服务、多模型路由、RunningHub 接入与自动化测试
-├── frontend/           # React + TypeScript 前端应用与 40 套模板封面素材
-├── scripts/            # 本地启动脚本与 macOS 原生图形启动器源码
-└── README.md
-```
+## 接入团队自己的工作流
+
+切换到「系统管理员」，打开 **设置 → 工作流绑定 → 新增工作流**。现有工具也可以编辑、更换封面、调整顺序和默认值，或删除。删除保留已生成的图片与画布，内置工具可以恢复预设。自定义配置删除后请用原始工作流文件重新接入。
+
+| 执行渠道 | 管理员准备什么 | 产品保存什么 |
+| --- | --- | --- |
+| ComfyUI 直连 | 可访问的 ComfyUI 服务和 API 格式 JSON | 节点图、输入映射、固定参数、收图节点 |
+| RunningHub 工作流或应用 | 已部署的工作流 ID 或应用 ID，在服务设置中配置团队的 API Key | 目标 ID 和选中的节点映射。可导入 API JSON 辅助选择，也可手填 |
+
+### 第一次接入，试试展板尺寸适配
+
+1. 启动本机 ComfyUI。点击「载入尺寸适配示例」，核对服务地址，默认 `http://127.0.0.1:8188`。也可直接查看[示例 JSON](frontend/public/examples/board-resize.api.json)。
+2. 在「设计师参数」确认可调整的原图、宽度、高度、裁切方式。采样方式默认固定。展开某项，可修改中文名称、控件、必填、范围和默认值。
+3. 点「预览」核对设计师看到的表单，点「创建工作流」。在创作台工作流工具中展开全部，或在画布选中底图后点「创作」，选择「展板尺寸适配」。
+4. 若要验证真实收图，确认已开启真实模式。上传图片，试填 960 × 540。示例使用 `LoadImage → ImageScale → SaveImage`，仅调整已有图片的尺寸和裁切，不需要下载文生图模型。
+
+<details>
+<summary>查看完整节点映射与表单配置截图</summary>
+
+![工作流编辑器中的接入方式、节点列表、收图节点与公开参数](frontend/previews/v21-workflow.png)
+
+</details>
+
+### 换成团队的业务工作流
+
+- 从 ComfyUI 导出 [API 格式的工作流](https://github.com/Comfy-Org/ComfyUI/blob/master/script_examples/basic_api_example.py)。导入或粘贴 JSON，按节点编号、名称或输入名筛选。产品只列出能赋值的输入，保留原有连线。图中需要的模型和自定义节点应已安装在执行端。
+- 例如将 `6 / text` 绑定到 `prompt`，可用主提示词优化。将 `3 / denoise` 设为范围 0 到 1、步长 0.05 的滑块。还支持上传图片、涂抹遮罩、单行和多行文本、数值、选项与开关。固定值随任务发送，未选的节点保持源工作流设置。
+- ComfyUI 直连可选收图节点。默认接受本机回环地址。使用团队服务时，在启动后端前设置 `AIGC_COMFYUI_SERVERS`，多个允许地址以英文逗号分隔。示例为 `AIGC_COMFYUI_SERVERS=https://comfy.example.org bash scripts/start.sh`。服务须支持 [ComfyUI HTTP 接口](https://docs.comfy.org/development/comfyui-server/comms_routes)。当前收取图片，暂不处理视频、音频或网页登录。
+- RunningHub 请使用团队自己的工作流 ID、节点编号和字段名。参考 [RunningHub 接入示例](https://www.runninghub.cn/runninghub-api-doc-cn/doc-8287342) 和[内置分支配置](backend/README.md)。请仅导入受信任的工作流，勿在节点、提示词或封面中写密钥。某些出图服务会将节点信息写入原图元数据。
+
+## 开发和数据
+
+- 前端使用 React、TypeScript 和 Vite。后端使用 FastAPI、SQLite 和 Pillow。详见[前端操作与回归](frontend/README.md)和[后端运行指南](backend/README.md)。
+- 更新已有代码后，先停止服务，在项目根目录执行 `npm --prefix frontend ci` 和 `npm --prefix frontend run build` 再启动，避免沿用旧版静态文件。
+- macOS 可选原生启动器。准备好 Xcode 命令行工具后，依次执行 `bash scripts/start.sh --setup-only` 和 `bash scripts/build-v21.sh --all`。请将生成的 `AIGC启动器.app` 放在项目根目录。仓库提供 v2.1 源码。已装有 `storage/ui-builds/{baseline,polish,redesign}` 的本机仍可切换四版，缺少的对照包会置灰。
+- `storage/` 存放运行数据、图片、密钥和本机包，已排除在版本控制之外。备份时先停止服务并整体备份，切勿公开上传。示例图和风格参考仅用于产品体验，部分参考图附有[来源记录](frontend/src/data/sampleSources.ts)。商用或再次分发前请核对各素材的使用许可。

@@ -115,11 +115,10 @@ def get_asset_file(asset_id: str, request: Request):
     path = (state.storage / row["file_path"]).resolve()
     if not path.is_relative_to(state.storage) or not path.is_file():
         raise ApiError(404, "ASSET_FILE_NOT_FOUND", "本地素材文件不存在")
-    return FileResponse(
-        path,
-        media_type=row["mime_type"],
-        headers={"Cache-Control": "private, max-age=86400, immutable", "X-Content-Type-Options": "nosniff"},
-    )
+    headers = {"Cache-Control": "private, max-age=86400, immutable", "X-Content-Type-Options": "nosniff"}
+    if row["mime_type"] == "image/svg+xml":
+        headers["Content-Security-Policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+    return FileResponse(path, media_type=row["mime_type"], headers=headers)
 
 
 @router.get("/projects/{project_id}/assets", response_model=Success[list[Asset]])

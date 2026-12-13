@@ -8,17 +8,18 @@ import binascii
 from contextlib import ExitStack
 from io import BytesIO
 from ipaddress import ip_address
-from math import gcd
+from math import ceil, gcd, log
 from pathlib import Path
 import re
 import socket
 from tempfile import NamedTemporaryFile
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 from PIL import Image, ImageChops
 
 from app.model_endpoints import EndpointUpdate
+from app.services.image_sizes import RESOLUTION_EDGES, requested_size
 
 
 class CommercialError(RuntimeError):
@@ -29,11 +30,74 @@ class CommercialSubmissionUncertain(CommercialError):
     """The upstream may have processed the paid request."""
 
 
+class _SizeRejection(CommercialError):
+    def __init__(self, message, unsupported_field):
+        super().__init__(message)
+        self.unsupported_field = unsupported_field
+
+
 PROTOCOLS = {"openai_images", "openai_chat_image", "gemini_native"}
 MAX_IMAGE_BYTES = 64 * 1024 * 1024
 DATA_HEADER = re.compile(r"data:image/(?:png|jpe?g|webp|gif|avif|bmp|tiff);base64,", re.I)
 MARKDOWN_IMAGE = re.compile(r"!\[[^\]]*\]\(\s*<?(https?://[^\s)>]+|data:image/[^\s)>]+)>?(?:\s+[\"'][^\"']*[\"'])?\s*\)", re.I)
 REFERENCE_NAMES = {"base_image": "待处理原图", "style_image": "风格参考图"}
+
+
+def _size_rejection(response, protocol, diagnostic):
+    """Only recognize a structured validation rejection of the output size."""
+    try:
+        data = response.json()
+    except ValueError:
+        return None
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return None
+    if error.get("status") not in (None, "INVALID_ARGUMENT"):
+        return None
+    if error.get("type") not in (None, "invalid_request_error", "validation_error", "invalid_argument"):
+        return None
+    code = error.get("code")
+    if code not in (None, 400, 422, "invalid_argument", "invalid_request_error", "validation_error",
+                    "invalid_parameter", "invalid_parameter_value", "invalid_value", "unsupported_value",
+                    "invalid_size", "invalid_image_size", "unsupported_size", "unsupported_parameter"):
+        return None
+    fields = [error["param"]] if error.get("param") else []
+    details = error.get("details", [])
+    if not isinstance(details, list):
+        return None
+    for detail in details:
+        if isinstance(detail, dict) and detail.get("@type") == "type.googleapis.com/google.rpc.BadRequest":
+            violations = detail.get("fieldViolations")
+            if not isinstance(violations, list):
+                return None
+            fields.extend(item.get("field") if isinstance(item, dict) else None
+                          for item in violations)
+    valid = {"size"} if protocol == "openai_images" else {
+        "imagesize", "imageconfig.imagesize", "generationconfig.imageconfig.imagesize"
+    }
+    if not fields or not all(isinstance(field, str) and field.lower().replace("_", "") in valid for field in fields):
+        return None
+    return _SizeRejection(diagnostic, code == "unsupported_parameter")
+
+
+def single_text_image_only(protocol, base_url, model_name):
+    host = urlsplit(str(base_url)).hostname or ""
+    return protocol == "openai_images" and host.endswith(".volces.com") and "seedream-3-0-t2i" in model_name
+
+
+def _reference_images(refs):
+    # The original image must remain first for masked edits. Afterwards preserve
+    # the attachment order, including every v2 reference beyond a single style.
+    names = (["base_image"] if "base_image" in refs else []) + [
+        key for key in refs if key not in ("base_image", "mask_image")
+    ]
+    for key in names:
+        if key in REFERENCE_NAMES:
+            yield REFERENCE_NAMES[key], refs[key]
+        elif re.fullmatch(r"reference_[1-9][0-9]*", key):
+            yield "参考图 " + key.removeprefix("reference_"), refs[key]
+        else:
+            raise CommercialError("渠道无法识别输入图片的用途。")
 
 
 def _source(value):
@@ -143,6 +207,70 @@ def _dimensions(ratio, model):
     return f"{w * scale}x{h * scale}"
 
 
+GEMINI_RATIOS = [(1, 1), (2, 3), (3, 2), (3, 4), (4, 3), (4, 5),
+                 (5, 4), (9, 16), (16, 9), (21, 9)]
+
+
+def _closest_aspect(ratio, options):
+    width, height = map(int, ratio.split(":"))
+    target = log(width / height)
+    return min(options, key=lambda pair: abs(target - log(pair[0] / pair[1])))
+
+
+def _gpt2_size(width, height):
+    # For each native 16-pixel long edge, round the short edge to preserve
+    # composition. Among valid canvases choose the nearest requested long edge.
+    target = max(width, height)
+    aspect = min(3, target / min(width, height))
+    edge_limit = min(target, 3840)
+    for long_edge in range(edge_limit, 0, -16):
+        short_edge = max(16, 16 * round(long_edge / (aspect * 16)))
+        if long_edge <= 3 * short_edge and 655360 <= long_edge * short_edge <= 8294400:
+            break
+    else:
+        # A 1K wide/portrait canvas can fall below the minimum pixel count.
+        # Keep the selected long edge and widen the short edge just enough.
+        long_edge = edge_limit
+        short_edge = 16 * ceil(max(long_edge / aspect, 655360 / long_edge) / 16)
+    return (long_edge, short_edge) if width >= height else (short_edge, long_edge)
+
+
+def _resolution_size(ratio, resolution, model):
+    width, height = requested_size(ratio, resolution)
+    if re.fullmatch(r"gpt-image-2(?:[.-].+)?", model):
+        width, height = _gpt2_size(width, height)
+    elif re.fullmatch(r"gpt-image-1(?:[.-].+)?", model):
+        sizes = [(1024, 1024), (1536, 1024), (1024, 1536)]
+        width, height = _closest_aspect(ratio, [size for size in sizes if max(size) <= max(width, height)])
+    elif "seedream-3-0-t2i" in model:
+        # The 3.0 preset requires absolute dimensions and at least 512² pixels.
+        aspect = min(16, max(width, height) / min(width, height))
+        long_edge = min(2048, max(width, height))
+        short_edge = max(round(long_edge / aspect), ceil(512**2 / long_edge))
+        width, height = (long_edge, short_edge) if width >= height else (short_edge, long_edge)
+    elif model in ("flux-pro-1.1", "flux-1.1-pro"):
+        scale = min(1, 1440 / max(width, height))
+        width, height = (max(256, 32 * round(side * scale / 32)) for side in (width, height))
+    return f"{width}x{height}"
+
+
+def _multimodal_config(ratio, resolution, model, native):
+    aspect_key, size_key = ("aspectRatio", "imageSize") if native else ("aspect_ratio", "image_size")
+    if not resolution:
+        return {aspect_key: ratio} if ratio else {}
+    fixed_size = model.startswith("gemini-2.5-flash-image") or model in ("nano-banana", "nano_banana")
+    if fixed_size or (model.startswith("gemini-") and ("image" in model or "nano-banana" in model)):
+        ratios = GEMINI_RATIOS
+        if model.startswith(("gemini-3.1-flash-image", "gemini-nano-banana-2.1", "gemini-nano-banana-3")):
+            ratios = ratios + [(1, 4), (4, 1), (1, 8), (8, 1)]
+        width, height = _closest_aspect(ratio, ratios)
+        ratio = f"{width}:{height}"
+    config = {aspect_key: ratio}
+    if not fixed_size:
+        config[size_key] = resolution
+    return config
+
+
 def _mime(path):
     with Image.open(path) as image:
         mime = Image.MIME.get(image.format or "")
@@ -189,6 +317,7 @@ class CommercialClient:
     def __init__(self, endpoint: dict, transport=None):
         self.protocol = endpoint["provider_type"]
         self.model = endpoint["model_name"]
+        self.model_basename = self.model.rsplit("/", 1)[-1].lower()
         self.key = endpoint.get("api_key") or ""
         self.supports_reference = bool(endpoint.get("supports_reference_image"))
         self.transport = transport
@@ -236,7 +365,10 @@ class CommercialClient:
                 raise CommercialSubmissionUncertain(uncertain)
             advice = {401: "请检查 API Key", 403: "请检查渠道权限", 404: "请检查接口地址和模型名",
                       429: "请求受限，请检查额度和并发限制"}.get(code, "请检查协议、模型和请求参数")
-            raise CommercialError(f"模型渠道返回 HTTP {code}，{advice}。")
+            diagnostic = f"模型渠道返回 HTTP {code}，{advice}。"
+            if paid and code in (400, 422) and (rejection := _size_rejection(response, self.protocol, diagnostic)):
+                raise rejection
+            raise CommercialError(diagnostic)
         try:
             payload = response.json()
         except ValueError:
@@ -267,8 +399,6 @@ class CommercialClient:
     async def generate(self, inputs: dict, references: dict[str, Path]) -> list[str]:
         if references and not self.supports_reference:
             raise CommercialError("所选渠道未启用参考图。")
-        if set(references) - REFERENCE_NAMES.keys() - {"mask_image"}:
-            raise CommercialError("渠道无法识别输入图片的用途。")
         if "mask_image" in references and (self.protocol != "openai_images" or "base_image" not in references):
             raise CommercialError("局部遮罩重绘需要原图和支持遮罩的 Images 编辑渠道。")
         if inputs.get("mode") == "inpaint" and "mask_image" not in references:
@@ -278,14 +408,20 @@ class CommercialClient:
             raise CommercialError("每次出图张数应为 1 至 4。")
         prompt = _prompt(inputs)
         ratio = inputs.get("aspect_ratio")
+        resolution = inputs.get("resolution")
+        if resolution is not None:
+            if not isinstance(resolution, str) or resolution not in RESOLUTION_EDGES:
+                raise CommercialError("清晰度应为 1K、2K 或 4K。")
+            ratio = ratio or "1:1"
+            if not isinstance(ratio, str) or not re.fullmatch(r"[1-9]\d{0,3}:[1-9]\d{0,3}", ratio):
+                raise CommercialError("图片比例应采用 16:9 等格式。")
+        payload = await self._request_generation(prompt, ratio, count, references, inputs.get("background"), resolution)
         if self.protocol == "openai_images":
-            payload = await self._images(prompt, ratio, count, references, inputs.get("background"))
             try:
                 images = [image for item in payload.get("data", []) if (image := _image_item(item))]
             except TypeError:
                 images = []
         else:
-            payload = await self._multimodal(prompt, ratio, count, references)
             try:
                 images = _chat_sources(payload) if self.protocol == "openai_chat_image" else _gemini_sources(payload)
             except (AttributeError, TypeError):
@@ -294,20 +430,49 @@ class CommercialClient:
             raise CommercialError("渠道已响应，但没有返回可保存的图片。请核对模型输出能力、内容限制及账单。")
         return images
 
-    async def _images(self, prompt, ratio, count, refs, background):
-        ark3 = self.root.host.endswith(".volces.com") and "seedream-3-0-t2i" in self.model
-        if ark3 and (count > 1 or refs):
+    async def _request_generation(self, prompt, ratio, count, refs, background, resolution):
+        images_api = self.protocol == "openai_images"
+        tiers = ("4K", "2K", "1K")
+        configs = []
+        requested_tiers = tiers[tiers.index(resolution):] if resolution else (None,)
+        for tier in requested_tiers:
+            if images_api:
+                if tier:
+                    config = {"size": _resolution_size(ratio, tier, self.model_basename)}
+                else:
+                    config = {"size": _dimensions(ratio, self.model)} if ratio else {}
+            else:
+                config = _multimodal_config(ratio, tier, self.model_basename, self.protocol == "gemini_native")
+            if config not in configs:
+                configs.append(config)
+        # Only a specific, pre-generation size validation rejection permits a
+        # second POST. Transport failures, business errors and 5xx propagate.
+        while configs:
+            config = configs.pop(0)
+            try:
+                if images_api:
+                    return await self._images(prompt, count, refs, background, config)
+                return await self._multimodal(prompt, count, refs, config)
+            except _SizeRejection as exc:
+                default = {key: value for key, value in config.items() if key not in ("size", "imageSize", "image_size")}
+                if not resolution or default == config:
+                    raise
+                if exc.unsupported_field:
+                    configs = [default]
+                elif not configs:
+                    raise
+
+    async def _images(self, prompt, count, refs, background, size_config):
+        if (count > 1 or refs) and single_text_image_only(self.protocol, self.root, self.model):
             raise CommercialError("火山 Seedream 3.0 文生图接口仅支持单张文生图。")
-        fields = {"model": self.model, "prompt": prompt}
+        fields = {"model": self.model, "prompt": prompt, **size_config}
         if count > 1:
             fields["n"] = count
-        if ratio:
-            fields["size"] = _dimensions(ratio, self.model)
         if background == "尝试抠图透明底" and self.model.startswith("gpt-image-"):
             fields["background"] = "transparent"
         if not refs:
             return await self._json("POST", "images/generations", json=fields)
-        images = [refs[key] for key in REFERENCE_NAMES if key in refs]
+        images = [path for _, path in _reference_images(refs)]
         field = "image[]" if len(images) > 1 else "image"
         with ExitStack() as stack:
             files = [(field, (path.name, stack.enter_context(path.open("rb")), _mime(path))) for path in images]
@@ -316,15 +481,12 @@ class CommercialClient:
                 files.append(("mask", ("mask.png", mask, "image/png")))
             return await self._json("POST", "images/edits", data=fields, files=files)
 
-    async def _multimodal(self, prompt, ratio, count, refs):
+    async def _multimodal(self, prompt, count, refs, image_config):
         gemini = self.protocol == "gemini_native"
         if gemini and count > 1:
             prompt += f"\n请返回 {count} 张独立的成图。"
         parts = [{"text": prompt}] if gemini else [{"type": "text", "text": prompt}]
-        for key, label in REFERENCE_NAMES.items():
-            if key not in refs:
-                continue
-            path = refs[key]
+        for label, path in _reference_images(refs):
             mime = _mime(path)
             encoded = base64.b64encode(path.read_bytes()).decode("ascii")
             if gemini:
@@ -334,13 +496,13 @@ class CommercialClient:
                               {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}}])
         if gemini:
             config = {"responseModalities": ["TEXT", "IMAGE"]}
-            if ratio:
-                config["imageConfig"] = {"aspectRatio": ratio}
+            if image_config:
+                config["imageConfig"] = image_config
             return await self._json("POST", self._gemini_model() + ":generateContent",
                                     json={"contents": [{"role": "user", "parts": parts}], "generationConfig": config})
         body = {"model": self.model, "modalities": ["image", "text"], "messages": [{"role": "user", "content": parts}]}
-        if ratio:
-            body["image_config"] = {"aspect_ratio": ratio}
+        if image_config:
+            body["image_config"] = image_config
         if count > 1:
             body["n"] = count
         return await self._json("POST", "chat/completions", json=body)

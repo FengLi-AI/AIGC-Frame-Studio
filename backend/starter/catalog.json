@@ -1,0 +1,913 @@
+{
+  "version": 1,
+  "vault": [
+    {
+      "width": 2730,
+      "height": 1536,
+      "mime_type": "image/png",
+      "image": "2a8f788fb6f7844f92d0624a.png",
+      "id": "vault_example_01",
+      "source_type": "template_sync",
+      "submission_type": "template",
+      "preset_name": "蓝线科技馆 · 冷光展墙",
+      "asset_format": "png",
+      "prompt": "用第一张白模做科技展厅效果图，展台、展墙、吊顶和镜头角度都按原图来。参考第二张图的蓝色灯光，在吊顶和展墙边缘加蓝色灯带。地面是浅灰色，有一点倒影。主展墙加一层柔和的洗墙光，比两边亮一些。",
+      "engine_label": "白模转效果图",
+      "template_id": "white_model_render",
+      "model_id": null,
+      "direction": "spatial",
+      "sub_category": "材质灯光参考",
+      "ai_classified": 1,
+      "tags": [
+        "科技展厅",
+        "冷光灯带",
+        "浅灰地坪",
+        "洗墙照明",
+        "白模转写实"
+      ],
+      "params": {
+        "engine": "commercial",
+        "resolution": "2k",
+        "seed": 142062465
+      },
+      "references": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "mime_type": "image/jpeg",
+          "image": "8f198b7deea7a8898908bc2d.jpg",
+          "field": "base_image",
+          "role": "白模或线稿图",
+          "asset_format": "jpg"
+        },
+        {
+          "width": 1662,
+          "height": 1080,
+          "mime_type": "image/jpeg",
+          "image": "72acce5adb0bd91588623a4c.jpg",
+          "field": "style_image",
+          "role": "风格参考图",
+          "asset_format": "jpg"
+        }
+      ],
+      "preset": {
+        "name": "蓝线科技馆 · 冷光展墙",
+        "base_template_id": "white_model_render",
+        "prompt": "用第一张白模做科技展厅效果图，展台、展墙、吊顶和镜头角度都按原图来。参考第二张图的蓝色灯光，在吊顶和展墙边缘加蓝色灯带。地面是浅灰色，有一点倒影。主展墙加一层柔和的洗墙光，比两边亮一些。",
+        "params": {
+          "engine": "commercial",
+          "resolution": "2k",
+          "seed": 142062465
+        },
+        "refs": [
+          1
+        ]
+      }
+    },
+    {
+      "width": 1280,
+      "height": 768,
+      "mime_type": "image/png",
+      "image": "d32fa6d44f79053e7390dc73.png",
+      "id": "vault_example_02",
+      "source_type": "template_sync",
+      "submission_type": "template",
+      "preset_name": "评测 C｜海岸巡展概念",
+      "asset_format": "png",
+      "prompt": "Eye-level wide architectural photograph of a modular traveling pavilion for a coastal design festival inside a convention hall. Two sweeping translucent sea-green fabric sails suspended from a slender brushed aluminum truss. Three low pale ash display plinths on a matte sand-colored floor. Keep a wide clear visitor aisle on the right. Warm grazing lights, believable construction joints, late afternoon skylight, realistic scale, no people, no text, no logos, no watermark.",
+      "engine_label": "概念灵感生成",
+      "template_id": "concept_generate",
+      "model_id": null,
+      "direction": "spatial",
+      "sub_category": "展厅空间",
+      "ai_classified": 1,
+      "tags": [
+        "评测C",
+        "薄荷绿",
+        "桁架",
+        "巡展",
+        "采光"
+      ],
+      "params": {
+        "aspect_ratio": "16:10",
+        "width": 1280,
+        "height": 768,
+        "batch_size": 1,
+        "seed": 43705181
+      },
+      "references": [],
+      "preset": {
+        "name": "评测 C｜海岸巡展概念",
+        "base_template_id": "concept_generate",
+        "prompt": "Eye-level wide architectural photograph of a modular traveling pavilion for a coastal design festival inside a convention hall. Two sweeping translucent sea-green fabric sails suspended from a slender brushed aluminum truss. Three low pale ash display plinths on a matte sand-colored floor. Keep a wide clear visitor aisle on the right. Warm grazing lights, believable construction joints, late afternoon skylight, realistic scale, no people, no text, no logos, no watermark.",
+        "params": {
+          "aspect_ratio": "16:10",
+          "width": 1280,
+          "height": 768,
+          "batch_size": 1,
+          "seed": 43705181
+        },
+        "refs": []
+      }
+    },
+    {
+      "width": 1672,
+      "height": 941,
+      "mime_type": "image/png",
+      "image": "e00c554ab170cae1e022c91d.png",
+      "id": "vault_example_03",
+      "source_type": "generated",
+      "submission_type": "asset",
+      "preset_name": null,
+      "asset_format": "png",
+      "prompt": "滨海城市设计周主视觉，横版 16:9。用一条半透明钴蓝色树脂带在画面右侧折成一座拱门，穿过一枚小橙球。暖白无缝纸背景，柔和侧光，真实折射与接触阴影，左侧 40% 保持纯净供后期排字。不要文字、标志、水印或样机。",
+      "engine_label": "GPT 生图（本机 Codex）",
+      "template_id": null,
+      "model_id": "cli_codex",
+      "direction": "graphic",
+      "sub_category": "海报与主视觉",
+      "ai_classified": 1,
+      "tags": [
+        "评测C",
+        "钴蓝树脂",
+        "橙蓝撞色",
+        "留白",
+        "折射光影"
+      ],
+      "params": {
+        "aspect_ratio": "16:9",
+        "batch_size": 1,
+        "resolution": "2K"
+      },
+      "references": []
+    },
+    {
+      "width": 1672,
+      "height": 941,
+      "mime_type": "image/jpeg",
+      "image": "18478264dde0fb2856d28dcd.jpg",
+      "id": "vault_example_04",
+      "source_type": "local_upload",
+      "submission_type": "asset",
+      "preset_name": null,
+      "asset_format": "jpg",
+      "prompt": null,
+      "engine_label": "本地参考图",
+      "template_id": null,
+      "model_id": null,
+      "direction": "spatial",
+      "sub_category": "白模参考",
+      "ai_classified": 0,
+      "tags": [
+        "评测C",
+        "快闪展位",
+        "白模参考"
+      ],
+      "params": {},
+      "references": []
+    },
+    {
+      "width": 1024,
+      "height": 1024,
+      "mime_type": "image/png",
+      "image": "b05ed4e8eb3122606f72332b.png",
+      "id": "vault_example_05",
+      "source_type": "template_sync",
+      "submission_type": "template",
+      "preset_name": "评测 B｜蓝橙问询图标",
+      "asset_format": "transparent_png",
+      "prompt": "一个用于展厅问询台的导视图标。钴蓝色圆角对话气泡中间留白形成问号，右上角嵌一枚小橙圆点。正视图，几何扁平，两种纯色，边缘利落，缩小到 24 像素仍清楚。单个居中图标，四周留安全边距，透明底，无文字、投影或其他物件。",
+      "engine_label": "平面素材与 Icon 生成",
+      "template_id": "graphic_asset_icon",
+      "model_id": null,
+      "direction": "graphic",
+      "sub_category": "图标与素材",
+      "ai_classified": 1,
+      "tags": [
+        "钴蓝主色",
+        "扁平图标",
+        "对话气泡",
+        "问询导视",
+        "橙点强调"
+      ],
+      "params": {
+        "aspect_ratio": "1:1",
+        "style": "扁平 Icon",
+        "seed": 2034314523
+      },
+      "references": [],
+      "preset": {
+        "name": "评测 B｜蓝橙问询图标",
+        "base_template_id": "graphic_asset_icon",
+        "prompt": "一个用于展厅问询台的导视图标。钴蓝色圆角对话气泡中间留白形成问号，右上角嵌一枚小橙圆点。正视图，几何扁平，两种纯色，边缘利落，缩小到 24 像素仍清楚。单个居中图标，四周留安全边距，透明底，无文字、投影或其他物件。",
+        "params": {
+          "aspect_ratio": "1:1",
+          "style": "扁平 Icon",
+          "seed": 2034314523
+        },
+        "refs": []
+      }
+    },
+    {
+      "width": 1672,
+      "height": 941,
+      "mime_type": "image/png",
+      "image": "d8ac2ba23393f22830d4644c.png",
+      "id": "vault_example_06",
+      "source_type": "generated",
+      "submission_type": "asset",
+      "preset_name": null,
+      "asset_format": "png",
+      "prompt": "滨海城市设计周主视觉，横版 16:9。用一条半透明钴蓝色树脂带在画面右侧折成一座拱门，穿过一枚小橙球。暖白无缝纸背景，柔和侧光，真实折射与接触阴影，左侧 40% 保持纯净供后期排字。不要文字、标志、水印或样机。",
+      "engine_label": "GPT 生图（本机 Codex）",
+      "template_id": null,
+      "model_id": "cli_codex",
+      "direction": "graphic",
+      "sub_category": "海报与主视觉",
+      "ai_classified": 1,
+      "tags": [
+        "钴蓝树脂",
+        "橙球对比",
+        "极简留白",
+        "柔和侧光",
+        "折射光影"
+      ],
+      "params": {
+        "aspect_ratio": "16:9",
+        "batch_size": 1,
+        "resolution": "2K"
+      },
+      "references": []
+    },
+    {
+      "width": 1662,
+      "height": 1080,
+      "mime_type": "image/jpeg",
+      "image": "72acce5adb0bd91588623a4c.jpg",
+      "id": "vault_example_07",
+      "source_type": "local_upload",
+      "submission_type": "asset",
+      "preset_name": null,
+      "asset_format": "jpg",
+      "prompt": null,
+      "engine_label": "本地参考图",
+      "template_id": null,
+      "model_id": null,
+      "direction": "spatial",
+      "sub_category": "材质灯光参考",
+      "ai_classified": 1,
+      "tags": [
+        "评测B",
+        "科技蓝光",
+        "未来展厅",
+        "曲面大屏",
+        "冷白灯光"
+      ],
+      "params": {},
+      "references": []
+    },
+    {
+      "width": 1344,
+      "height": 756,
+      "mime_type": "image/jpeg",
+      "image": "dacab36cf1c770f0ba9f295a.jpg",
+      "id": "vault_example_08",
+      "source_type": "generated",
+      "submission_type": "asset",
+      "preset_name": null,
+      "asset_format": "jpg",
+      "prompt": "为材料品牌设计一座 6 米见方的商场中庭快闪展位，横版 16:9，人眼平视，28mm 建筑摄影。米白曲面墙、两道橙色半透明亚克力门框，中央一张拉丝铝样品台，右侧保留通行口。顶棚轨道射灯，地面有真实反射，远景商铺轻微虚化。无文字、无人、无水印。",
+      "engine_label": "Gemini 生图（本机 Antigravity）",
+      "template_id": null,
+      "model_id": "cli_antigravity",
+      "direction": "spatial",
+      "sub_category": "商业美陈",
+      "ai_classified": 1,
+      "tags": [
+        "米白极简",
+        "橙色亚克力",
+        "拉丝铝台",
+        "商场中庭",
+        "轨道射灯"
+      ],
+      "params": {
+        "aspect_ratio": "16:9",
+        "batch_size": 1,
+        "resolution": "2K"
+      },
+      "references": []
+    },
+    {
+      "width": 2576,
+      "height": 1664,
+      "mime_type": "image/png",
+      "image": "a7ba64988f2d203aa2e3b2fd.png",
+      "id": "vault_example_09",
+      "source_type": "template_sync",
+      "submission_type": "template",
+      "preset_name": "评测 A｜浅橡木材料展厅",
+      "asset_format": "png",
+      "prompt": "保持第一张白模的墙体开口、展台与原相机角度，依照第二张图的浅橡木、暖白微水泥和线性洗墙光，转为材料展厅实景摄影。保留通行净宽，灯带不溢光，金属收边真实，地面低反射，无人物和标识。",
+      "engine_label": "白模转效果图",
+      "template_id": "white_model_render",
+      "model_id": null,
+      "direction": "spatial",
+      "sub_category": "展厅空间",
+      "ai_classified": 1,
+      "tags": [
+        "浅橡木",
+        "暖白微水泥",
+        "线性洗墙光",
+        "水磨石地面",
+        "极简展厅"
+      ],
+      "params": {
+        "engine": "commercial",
+        "resolution": "2k",
+        "seed": 428048615
+      },
+      "references": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "mime_type": "image/jpeg",
+          "image": "8f198b7deea7a8898908bc2d.jpg",
+          "field": "base_image",
+          "role": "白模或线稿图",
+          "asset_format": "jpg"
+        },
+        {
+          "width": 1650,
+          "height": 1066,
+          "mime_type": "image/jpeg",
+          "image": "c2270a45748341804219789f.jpg",
+          "field": "style_image",
+          "role": "风格参考图",
+          "asset_format": "jpg"
+        }
+      ],
+      "preset": {
+        "name": "评测 A｜浅橡木材料展厅",
+        "base_template_id": "white_model_render",
+        "prompt": "保持第一张白模的墙体开口、展台与原相机角度，依照第二张图的浅橡木、暖白微水泥和线性洗墙光，转为材料展厅实景摄影。保留通行净宽，灯带不溢光，金属收边真实，地面低反射，无人物和标识。",
+        "params": {
+          "engine": "commercial",
+          "resolution": "2k",
+          "seed": 428048615
+        },
+        "refs": [
+          1
+        ]
+      }
+    },
+    {
+      "width": 1650,
+      "height": 1066,
+      "mime_type": "image/jpeg",
+      "image": "c2270a45748341804219789f.jpg",
+      "id": "vault_example_10",
+      "source_type": "local_upload",
+      "submission_type": "asset",
+      "preset_name": null,
+      "asset_format": "jpg",
+      "prompt": null,
+      "engine_label": "本地参考图",
+      "template_id": null,
+      "model_id": null,
+      "direction": "spatial",
+      "sub_category": "材质灯光参考",
+      "ai_classified": 1,
+      "tags": [
+        "评测A",
+        "米色微水泥",
+        "雕塑展陈",
+        "天光采光",
+        "水磨石地面"
+      ],
+      "params": {},
+      "references": []
+    },
+    {
+      "width": 735,
+      "height": 441,
+      "mime_type": "image/jpeg",
+      "image": "da0747fbe60748046a3c7c11.jpg",
+      "id": "vault_example_11",
+      "source_type": "local_upload",
+      "submission_type": "asset",
+      "preset_name": null,
+      "asset_format": "jpg",
+      "prompt": null,
+      "engine_label": "本地参考图",
+      "template_id": null,
+      "model_id": null,
+      "direction": "graphic",
+      "sub_category": "海报与主视觉",
+      "ai_classified": 1,
+      "tags": [
+        "深空星图",
+        "节点连线",
+        "灰白极简",
+        "科技抽象"
+      ],
+      "params": {},
+      "references": []
+    }
+  ],
+  "projects": [
+    {
+      "name": "评测 A｜滨海设计周",
+      "description": "UI 评测专用，横版 KV 与空间对照，非交付稿",
+      "id": "proj_example_coastal",
+      "assets": [
+        {
+          "width": 1656,
+          "height": 1080,
+          "mime_type": "image/png",
+          "image": "427f98f124ef51d98f9ef7b7.png",
+          "id": "asset_example_coastal_1",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        },
+        {
+          "width": 3140,
+          "height": 2048,
+          "mime_type": "image/png",
+          "image": "329529daaa54570628adaee2.png",
+          "id": "asset_example_coastal_2",
+          "kind": "output",
+          "source_task_id": "task_example_coastal_1",
+          "parent_asset_id": "asset_example_coastal_1",
+          "is_adopted": 0
+        },
+        {
+          "width": 1344,
+          "height": 756,
+          "mime_type": "image/jpeg",
+          "image": "dacab36cf1c770f0ba9f295a.jpg",
+          "id": "asset_example_coastal_3",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task_example_coastal_1",
+          "template_id": "image_refine_inpaint",
+          "parent_asset_id": "asset_example_coastal_1",
+          "source_node_id": "node_example_coastal_1",
+          "inputs": {
+            "mode": "upscale",
+            "base_image_asset_id": "asset_example_coastal_1",
+            "new_resolution": "2048"
+          },
+          "workflow_code": "WF4B",
+          "effective_inputs": {
+            "base_image_asset_id": "asset_example_coastal_1",
+            "mode": "upscale",
+            "new_resolution": 2048,
+            "seed": 1798023334
+          },
+          "output_asset_ids": [
+            "asset_example_coastal_2"
+          ]
+        }
+      ],
+      "viewport": {
+        "x": 123,
+        "y": -46,
+        "zoom": 0.814
+      },
+      "nodes": [
+        {
+          "title": "导入图像",
+          "x": 140,
+          "y": 120,
+          "width": 340,
+          "height": 222,
+          "id": "node_example_coastal_1",
+          "asset_id": "asset_example_coastal_1"
+        },
+        {
+          "title": "导入图像",
+          "x": 140,
+          "y": 392,
+          "width": 340,
+          "height": 222,
+          "id": "node_example_coastal_2",
+          "asset_id": "asset_example_coastal_1"
+        },
+        {
+          "title": "效果图优化与局部调整",
+          "x": 524,
+          "y": 120,
+          "width": 340,
+          "height": 222,
+          "id": "node_example_coastal_3",
+          "asset_id": "asset_example_coastal_2"
+        },
+        {
+          "title": "导入图像",
+          "x": 908,
+          "y": 120,
+          "width": 340,
+          "height": 191,
+          "id": "node_example_coastal_4",
+          "asset_id": "asset_example_coastal_3"
+        }
+      ],
+      "edges": [
+        {
+          "id": "edge_example_coastal_1",
+          "source": "node_example_coastal_1",
+          "target": "node_example_coastal_3",
+          "label": "精修微调"
+        }
+      ],
+      "cover_asset_id": "asset_example_coastal_2"
+    },
+    {
+      "name": "评测 B｜材料快闪",
+      "description": "UI 评测专用，导视与低清空间图放大",
+      "id": "proj_example_popup",
+      "assets": [
+        {
+          "width": 640,
+          "height": 480,
+          "mime_type": "image/jpeg",
+          "image": "13c191b3d529224714d6b94e.jpg",
+          "id": "asset_example_popup_1",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        },
+        {
+          "width": 2730,
+          "height": 2048,
+          "mime_type": "image/png",
+          "image": "83d953f3357db654ab314ace.png",
+          "id": "asset_example_popup_2",
+          "kind": "output",
+          "source_task_id": "task_example_popup_1",
+          "parent_asset_id": "asset_example_popup_1",
+          "is_adopted": 0
+        },
+        {
+          "width": 1672,
+          "height": 941,
+          "mime_type": "image/png",
+          "image": "d8ac2ba23393f22830d4644c.png",
+          "id": "asset_example_popup_3",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        },
+        {
+          "width": 1024,
+          "height": 1024,
+          "mime_type": "image/png",
+          "image": "b05ed4e8eb3122606f72332b.png",
+          "id": "asset_example_popup_4",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task_example_popup_1",
+          "template_id": "image_refine_inpaint",
+          "parent_asset_id": "asset_example_popup_1",
+          "source_node_id": "node_example_popup_1",
+          "inputs": {
+            "mode": "upscale",
+            "base_image_asset_id": "asset_example_popup_1",
+            "new_resolution": "2048"
+          },
+          "workflow_code": "WF4B",
+          "effective_inputs": {
+            "base_image_asset_id": "asset_example_popup_1",
+            "mode": "upscale",
+            "new_resolution": 2048,
+            "seed": 439271344
+          },
+          "output_asset_ids": [
+            "asset_example_popup_2"
+          ]
+        }
+      ],
+      "viewport": {
+        "x": 145.24,
+        "y": -52,
+        "zoom": 0.98
+      },
+      "nodes": [
+        {
+          "title": "5_工作流4_低清待放大图",
+          "x": 120,
+          "y": 120,
+          "width": 340,
+          "height": 255,
+          "id": "node_example_popup_1",
+          "asset_id": "asset_example_popup_1"
+        },
+        {
+          "title": "5_工作流4_低清待放大图",
+          "x": 120,
+          "y": 417,
+          "width": 340,
+          "height": 255,
+          "id": "node_example_popup_2",
+          "asset_id": "asset_example_popup_1"
+        },
+        {
+          "title": "效果图优化与局部调整",
+          "x": 504,
+          "y": 120,
+          "width": 340,
+          "height": 255,
+          "id": "node_example_popup_3",
+          "asset_id": "asset_example_popup_2"
+        },
+        {
+          "title": "导入图像",
+          "x": 888,
+          "y": 120,
+          "width": 340,
+          "height": 191,
+          "id": "node_example_popup_4",
+          "asset_id": "asset_example_popup_3"
+        },
+        {
+          "title": "导入图像",
+          "x": 1272,
+          "y": 120,
+          "width": 340,
+          "height": 340,
+          "id": "node_example_popup_5",
+          "asset_id": "asset_example_popup_4"
+        }
+      ],
+      "edges": [
+        {
+          "id": "edge_example_popup_1",
+          "source": "node_example_popup_1",
+          "target": "node_example_popup_3",
+          "label": "精修微调"
+        }
+      ],
+      "cover_asset_id": "asset_example_popup_2"
+    },
+    {
+      "name": "v2.1｜蓝线科技馆提案",
+      "description": "",
+      "id": "proj_example_science",
+      "assets": [
+        {
+          "width": 2730,
+          "height": 1536,
+          "mime_type": "image/png",
+          "image": "2a8f788fb6f7844f92d0624a.png",
+          "id": "asset_example_science_1",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        },
+        {
+          "width": 1664,
+          "height": 936,
+          "mime_type": "image/png",
+          "image": "e365db366eaa501d09432adc.png",
+          "id": "asset_example_science_2",
+          "kind": "output",
+          "source_task_id": "task_example_science_1",
+          "parent_asset_id": "asset_example_science_1",
+          "is_adopted": 0
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task_example_science_1",
+          "template_id": "image_refine_inpaint",
+          "parent_asset_id": "asset_example_science_1",
+          "source_node_id": "node_example_science_1",
+          "inputs": {
+            "mode": "edit",
+            "base_image_asset_id": "asset_example_science_1",
+            "prompt": "把正前方展墙的浅色面板换成自然的浅木纹，保留中间的小展框和蓝色灯带。镜头角度、地面和其他区域都不要动。"
+          },
+          "workflow_code": "WF4A",
+          "effective_inputs": {
+            "prompt": "把正前方展墙的浅色面板换成自然的浅木纹，保留中间的小展框和蓝色灯带。镜头角度、地面和其他区域都不要动。",
+            "base_image_asset_id": "asset_example_science_1",
+            "mode": "edit",
+            "seed": 92601130
+          },
+          "output_asset_ids": [
+            "asset_example_science_2"
+          ]
+        }
+      ],
+      "viewport": {
+        "x": 18.54131342721405,
+        "y": -54.271906869494444,
+        "zoom": 0.7949173731455719
+      },
+      "nodes": [
+        {
+          "title": "导入素材",
+          "x": 320,
+          "y": 238.72527472527474,
+          "width": 360,
+          "height": 202.54945054945054,
+          "id": "node_example_science_1",
+          "asset_id": "asset_example_science_1",
+          "origin_vault_id": "vault_example_01"
+        },
+        {
+          "title": "改图与放大",
+          "x": 742,
+          "y": 238.72527472527474,
+          "width": 360,
+          "height": 202.5,
+          "id": "node_example_science_2",
+          "asset_id": "asset_example_science_2"
+        }
+      ],
+      "edges": [
+        {
+          "id": "edge_example_science_1",
+          "source": "node_example_science_1",
+          "target": "node_example_science_2",
+          "label": "改图与放大"
+        }
+      ],
+      "cover_asset_id": "asset_example_science_2"
+    },
+    {
+      "name": "评测 C｜海岸巡展",
+      "description": "UI 评测专用，概念方案与展台材质对照",
+      "id": "proj_example_pavilion",
+      "assets": [
+        {
+          "width": 1792,
+          "height": 1024,
+          "mime_type": "image/jpeg",
+          "image": "088fa4c7995a9c6227f21291.jpg",
+          "id": "asset_example_pavilion_1",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        },
+        {
+          "width": 1656,
+          "height": 944,
+          "mime_type": "image/png",
+          "image": "95c044f935b5e0067d45418b.png",
+          "id": "asset_example_pavilion_2",
+          "kind": "output",
+          "source_task_id": "task_example_pavilion_1",
+          "parent_asset_id": "asset_example_pavilion_1",
+          "is_adopted": 0
+        },
+        {
+          "width": 1672,
+          "height": 941,
+          "mime_type": "image/png",
+          "image": "e00c554ab170cae1e022c91d.png",
+          "id": "asset_example_pavilion_3",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        },
+        {
+          "width": 1280,
+          "height": 768,
+          "mime_type": "image/png",
+          "image": "d32fa6d44f79053e7390dc73.png",
+          "id": "asset_example_pavilion_4",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        },
+        {
+          "width": 1280,
+          "height": 768,
+          "mime_type": "image/png",
+          "image": "d32fa6d44f79053e7390dc73.png",
+          "id": "asset_example_pavilion_5",
+          "kind": "upload",
+          "source_task_id": null,
+          "parent_asset_id": null,
+          "is_adopted": 0
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task_example_pavilion_1",
+          "template_id": "image_refine_inpaint",
+          "parent_asset_id": "asset_example_pavilion_1",
+          "source_node_id": "node_example_pavilion_1",
+          "inputs": {
+            "mode": "edit",
+            "base_image_asset_id": "asset_example_pavilion_1",
+            "prompt": "只把画面正中央的竖直长方体石质展台换成拉丝古铜材质，保留原来的高度、宽度、棱线和位置。保持窗洞、墙面、天窗、地面、光影和镜头视角完全不变，不增添其他陈设。"
+          },
+          "workflow_code": "WF4A",
+          "effective_inputs": {
+            "prompt": "只把画面正中央的竖直长方体石质展台换成拉丝古铜材质，保留原来的高度、宽度、棱线和位置。保持窗洞、墙面、天窗、地面、光影和镜头视角完全不变，不增添其他陈设。",
+            "base_image_asset_id": "asset_example_pavilion_1",
+            "mode": "edit",
+            "seed": 1598611556
+          },
+          "output_asset_ids": [
+            "asset_example_pavilion_2"
+          ]
+        }
+      ],
+      "viewport": {
+        "x": -298.57106508085894,
+        "y": 79.23474729022152,
+        "zoom": 0.6895647815680489
+      },
+      "nodes": [
+        {
+          "title": "导入图片",
+          "x": 549,
+          "y": 203.14285714285714,
+          "width": 360,
+          "height": 205.71428571428572,
+          "id": "node_example_pavilion_1",
+          "asset_id": "asset_example_pavilion_1"
+        },
+        {
+          "title": "导入图片 副本",
+          "x": 549,
+          "y": 434.1428571428571,
+          "width": 360,
+          "height": 205.71428571428572,
+          "id": "node_example_pavilion_2",
+          "asset_id": "asset_example_pavilion_1"
+        },
+        {
+          "title": "局部改图与精修",
+          "x": 971,
+          "y": 203.14285714285714,
+          "width": 360,
+          "height": 205.2173913043478,
+          "id": "node_example_pavilion_3",
+          "asset_id": "asset_example_pavilion_2"
+        },
+        {
+          "title": "导入素材",
+          "x": 1367,
+          "y": 320.1961722488038,
+          "width": 360,
+          "height": 202.60765550239233,
+          "id": "node_example_pavilion_4",
+          "asset_id": "asset_example_pavilion_3",
+          "origin_vault_id": "vault_example_03"
+        },
+        {
+          "title": "评测 C｜海岸巡展概念",
+          "x": 1367,
+          "y": 17.848293299620664,
+          "width": 360,
+          "height": 216,
+          "id": "node_example_pavilion_5",
+          "asset_id": "asset_example_pavilion_4"
+        },
+        {
+          "title": "导入素材",
+          "x": 1763,
+          "y": 17.84829329962065,
+          "width": 360,
+          "height": 216,
+          "id": "node_example_pavilion_6",
+          "asset_id": "asset_example_pavilion_5",
+          "origin_vault_id": "vault_example_02"
+        }
+      ],
+      "edges": [
+        {
+          "id": "edge_example_pavilion_1",
+          "source": "node_example_pavilion_1",
+          "target": "node_example_pavilion_3",
+          "label": "局部改图与精修"
+        }
+      ],
+      "cover_asset_id": "asset_example_pavilion_2"
+    }
+  ]
+}

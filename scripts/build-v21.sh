@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Build the fourth front end and/or the native launcher without touching the
+# active dist, the three comparison packages, the runtime DB or its secrets.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+mode="${1:---all}"
+case "$mode" in
+    --web-only|--launcher-only|--all) ;;
+    *) printf '%s\n' "用法: scripts/build-v21.sh [--web-only | --launcher-only | --all]" >&2; exit 2 ;;
+esac
+cd "$root"
+mkdir -p storage/ui-builds
+stage="$(mktemp -d "$root/storage/.v21-build.XXXXXXXX")"
+cleanup_build_stage() {
+    # A failed rollback must keep the old package for manual recovery.
+    if [[ ! -d "$stage/previous" ]]; then rm -rf -- "$stage"; fi
+}
+trap cleanup_build_stage EXIT
+install_package() {
+    local source="$1" target="$2"
+    if [[ -e "$target" ]]; then mv "$target" "$stage/previous"; fi
+    if ! mv "$source" "$target"; then
+        if [[ -d "$stage/previous" ]]; then mv "$stage/previous" "$target"; fi
+        return 1
+    fi
+    if [[ -d "$stage/previous" ]]; then rm -rf -- "$stage/previous"; fi
+}
+if [[ "$mode" != --web-only ]]; then
+    if /usr/bin/pgrep -f '^.*/AIGC启动器[.]app/Contents/MacOS/AIGCLauncher$' >/dev/null; then
+        printf '%s\n' '请先退出启动器窗口，或用 --web-only 只更新前端包。' >&2
+        exit 1
+    fi
+    bundle="$stage/AIGC启动器.app"
+    mkdir -p "$bundle/Contents/MacOS"
+    cp scripts/LauncherInfo.plist "$bundle/Contents/Info.plist"
+    /usr/bin/plutil -lint "$bundle/Contents/Info.plist"
+    MACOSX_DEPLOYMENT_TARGET=12.0 xcrun swiftc -O -framework Cocoa scripts/launcher.swift -o "$bundle/Contents/MacOS/AIGCLauncher"
+    /usr/bin/codesign --force --sign - "$bundle"
+    /usr/bin/codesign --verify --deep --strict "$bundle"
+fi
+if [[ "$mode" != --launcher-only ]]; then
+    (
+        cd frontend
+        if [[ ! -x node_modules/.bin/vite ]]; then npm ci; fi
+        npm run typecheck
+        npm run build -- --outDir "$stage/v21" --emptyOutDir
+    )
+    grep -q 'name="aigc-interface" content="v21"' "$stage/v21/index.html"
+    install_package "$stage/v21" storage/ui-builds/v21
+    printf '%s\n' "已更新 storage/ui-builds/v21，切换到 v2.1 或重新启动后生效。"
+fi
+if [[ "$mode" != --web-only ]]; then
+    install_package "$bundle" "$root/AIGC启动器.app"
+    printf '%s\n' "已安装 $root/AIGC启动器.app"
+fi

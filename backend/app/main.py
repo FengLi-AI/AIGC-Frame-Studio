@@ -3,19 +3,21 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from app.actor import resolve_actor
 from app.common import ApiError
 from app.config import SettingsStore
 from app.db import Database
+from app.frontend_files import FrontendFiles
 from app.responses import Failure
-from app.routers import assets, canvas, models, projects, settings, tasks, templates
+from app.routers import assets, canvas, cli_providers, models, projects, prompts, settings, tasks, templates, vault
 from app.services.task_manager import TaskManager
+from app.services.vault_remote import UseSharedVault, shared_vault_response
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -34,7 +36,7 @@ def create_app(storage_dir: str | Path | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        for directory in ("uploads", "masks", "outputs"):
+        for directory in ("uploads", "masks", "outputs", "vault", "vault/refs"):
             (storage / directory).mkdir(mode=0o700, parents=True, exist_ok=True)
         await app.state.manager.start()
         try:
@@ -44,6 +46,7 @@ def create_app(storage_dir: str | Path | None = None) -> FastAPI:
             await app.state.manager.stop()
 
     app = FastAPI(title="AIGC 图像生产平台", version=settings.VERSION, lifespan=lifespan)
+    app.add_exception_handler(UseSharedVault, shared_vault_response)
     app.state.storage = storage
     app.state.db = Database(storage / "app.db")
     app.state.settings = SettingsStore(storage / "config.json")
@@ -73,12 +76,12 @@ def create_app(storage_dir: str | Path | None = None) -> FastAPI:
         logger.exception("处理 %s %s 时发生异常", request.method, request.url.path)
         return error_response(500, "INTERNAL_ERROR", "本地服务处理失败，请查看启动窗口中的日志。")
 
-    for group in (settings, models, projects, templates, assets, tasks, canvas):
-        app.include_router(group.router, prefix="/api/v1",
-                           responses={code: {"model": Failure} for code in (400, 404, 409, 422, 500, 502)})
+    for group in (settings, models, projects, templates, assets, tasks, canvas, cli_providers, prompts, vault):
+        app.include_router(group.router, prefix="/api/v1", dependencies=[Depends(resolve_actor)],
+                           responses={code: {"model": Failure} for code in (400, 403, 404, 409, 422, 500, 502)})
     dist = PROJECT_ROOT / "frontend" / "dist"
     if (dist / "index.html").is_file():
-        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+        app.mount("/", FrontendFiles(dist, storage / "ui-builds"), name="frontend")
     return app
 
 

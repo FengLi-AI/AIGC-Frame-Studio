@@ -11,7 +11,8 @@ from app.common import ApiError
 from app.config import public_settings
 from app.models import Identifier, StrictModel
 
-ProviderType = Literal["openai_images", "openai_chat_image", "gemini_native"]
+CommercialProviderType = Literal["openai_images", "openai_chat_image", "gemini_native"]
+ProviderType = Literal["openai_images", "openai_chat_image", "gemini_native", "local_cli"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=512)]
 
 # 中转站地址由用户填写。官方渠道的模型标识及协议也可按用户的账户调整。
@@ -27,7 +28,7 @@ PRESET_IDS = {p[0] for p in PRESETS}
 
 class EndpointUpdate(StrictModel):
     name: Identifier | None = None
-    provider_type: ProviderType | None = None
+    provider_type: CommercialProviderType | None = None
     base_url: str | None = Field(default=None, max_length=2048)
     api_key: str | None = Field(default=None, max_length=4096)
     model_name: Text | None = None
