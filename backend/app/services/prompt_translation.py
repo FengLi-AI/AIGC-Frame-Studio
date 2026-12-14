@@ -11,11 +11,22 @@ from app.model_endpoints import EndpointUpdate
 
 logger = logging.getLogger(__name__)
 HAN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002fa1f]")
+# An English scene description can still refer to a short, literal sign or title.
+DISPLAY_TEXT = re.compile(r'"[^"\n]{1,32}"|“[^”\n]{1,32}”|「[^」\n]{1,32}」|『[^』\n]{1,32}』')
 INSTRUCTION = (
     "Translate the user's image-generation prompt into clear, natural English. Preserve all "
     "design requirements, materials, spatial relationships, negations, names, and quoted "
     "display text. Do not invent objects or styles. Return only the translated prompt."
 )
+
+
+def has_english_description(text: str | None) -> bool:
+    """Catch missing translation, not a semantic assessment of the design."""
+    def keep_description(match):
+        return " " if HAN.search(match[0]) else match[0]
+
+    prose = DISPLAY_TEXT.sub(keep_description, text or "")
+    return not HAN.search(prose) and bool(re.search(r"[A-Za-z]{2,}", prose))
 
 
 async def translate_prompt(text: str, *, transport: httpx.AsyncBaseTransport | None = None) -> str:
@@ -46,5 +57,5 @@ async def translate_prompt(text: str, *, transport: httpx.AsyncBaseTransport | N
     except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, IndexError, TypeError):
         # Provider error bodies may contain credentials or the user's private design brief.
         pass
-    logger.warning("翻译渠道未返回可用的英文提示词，本次使用原文生成。")
+    logger.warning("翻译渠道未返回可用的英文提示词。")
     return text

@@ -17,7 +17,7 @@ def test_switch_keeps_deferred_modules_but_only_one_active_page(tmp_path):
         assert client.get("/").text == "first"
         assert client.get("/assets/Canvas-Hy_75uLs.js").status_code == 404
         # The builds may be added after startup.
-        for name in ("polish", "redesign", "v21"):
+        for name in ("polish", "redesign", "v21", "v30"):
             folder = builds / name
             (folder / "assets").mkdir(parents=True)
             (folder / "index.html").write_text(name)
@@ -30,11 +30,11 @@ def test_switch_keeps_deferred_modules_but_only_one_active_page(tmp_path):
         (dist / "index.html").write_text("second")
         assert client.get("/").text == "second"
         assert client.get("/index.html?ui=polish").text == "second"
-        for name in ("polish", "redesign", "v21"):
+        for name in ("polish", "redesign", "v21", "v30"):
             assert client.get(f"/assets/{name}-qdkJ_4t7.css").text == name
         assert client.get("/assets/Canvas-Hy_75uLs.js").text == "lazy"
         assert client.get("/studio/poster.jpg").content == b"preview"
-        for url in ("/v21/index.html", "/other.txt", "/assets/unrelated.js", "/ui-builds/"):
+        for url in ("/v21/index.html", "/v30/index.html", "/other.txt", "/assets/unrelated.js", "/ui-builds/"):
             assert client.get(url).status_code == 404
         # In case of an identical public filename the active app wins.
         (dist / "studio").mkdir()

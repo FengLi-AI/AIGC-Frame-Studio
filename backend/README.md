@@ -2,6 +2,23 @@
 
 从项目根目录运行 `bash scripts/start.sh`。首次启动需要 Python 3.10+、Node.js、npm 和安装依赖的网络。可在 [API 页面](http://127.0.0.1:8000/docs) 查看请求字段并测试接口。按 Ctrl+C 停止服务。
 
+## v3.0 预览版 · 画布设计助手
+
+按[导入教程](../dify/README.md)发布自己的 Chatflow，在「设置 → 设计助手」保存应用密钥。默认地址是 `https://api.dify.ai/v1`，自部署请在服务进程中先设置 `AIGC_DIFY_BASE_URL`，再在设置中填写相同地址。密钥保存在后端数据目录的 `agent.json`。配置文件含明文密钥，不能随源码分发。
+
+以下路径相对于 `/api/v1`，`{base}` 代表 `/projects/{project_id}/agent`。连接设置和测试要求 `X-Actor-Role: admin`。本机角色仅用于演示，请勿对外公开服务。
+
+| 方法和路径 | 用途 |
+| --- | --- |
+| `GET /agent/config`、`PUT /agent/config` | 读取脱敏配置或更换 Dify 连接。更换地址需同步更换或清除原密钥 |
+| `POST /agent/test` | 检查应用类型、三个输入变量和文件上传开关，模型和工具需再发一轮消息验证 |
+| `POST {base}/attachments`、`GET {base}/attachments/{attachment_id}/preview` | 先在本机接收附件，可预览图片。发送消息时才交给 Dify |
+| `POST {base}/chat` | 以 SSE 返回阶段状态、校验后的回复和可选计划卡。正常结束收到 `done`，失败收到 `error` |
+| `GET {base}/messages`、`POST {base}/reset` | 读取或重置本项目的对话。重置不删除画布、任务或第三方服务记录 |
+| `POST {base}/plans/{plan_id}/execute` | 用户确认后复查项目、引用与渠道，原子写入模拟任务。重复确认同一计划返回已提交的任务 |
+
+普通启动入口和隔离联调入口均未开放助手付费执行。助手不会将服务密钥传给模型。聊天内容、发送的文件、引用详情和可用渠道摘要会交给配置的服务处理。对话、计划与任务的联调测试见 [test_agent.py](tests/test_agent.py)。
+
 ## v2.1 工作流与示例数据
 
 只有初次创建工作区时才会安装 [starter](starter/) 内置数据。已有的项目、任务与团队库按原数据读取。设置 `AIGC_SEED_EXAMPLES=0` 后首次启动可获得空白工作区。可用 `AIGC_STORAGE_DIR` 隔离不同的测试与生产数据。
@@ -72,7 +89,7 @@ WF1 的画幅对应工作流登记的实际像素。`16:10` → 1280×768，`1:1
 | `AIGC_TRANSLATION_MODEL` | 服务商提供的文字模型名 |
 | `AIGC_TRANSLATION_API_KEY` | 翻译渠道的专用密钥，本地免鉴权服务可留空 |
 
-未配置翻译或服务超时、出错时，继续使用原提示词。英文输入直接使用原文。WF3A 接收中文，由其工作流内部的翻译节点处理。
+英文输入直接使用原文。内置 WF1 概念生图在提交前检查场景描述，未配置翻译、服务失败或翻译结果仍不符合要求时，会以 `WF1_ENGLISH_REQUIRED` 停止该次中文请求，避免向 RunningHub 误提交。此检查无法保证画面语义或文字排版准确。WF1B 和 WF3B 在翻译失败时沿用原提示词。WF3A 接收中文，由工作流内部的翻译节点处理。
 
 **兼容旧版绑定** 支持未启用节点编辑器的内置工作流，使用 `PUT /api/v1/templates/{template_id}/binding`。已有的自定义 RunningHub 或商业模型绑定在升级时保留。`GET /api/v1/templates` 返回的 `builtin_routing` 表示是否使用预设，`workflow_ids` 列出该预设的全部分支。要恢复某个模板的预设，提交 `runninghub_workflow`、该模板的主工作流 ID（WF1、WF2、WF3A 或 WF4A）及空的 `field_mappings`。
 

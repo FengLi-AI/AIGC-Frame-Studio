@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.agent.files import enqueue_cleanup
 from app.common import ApiError, new_id, now, ok, require_canvas_project
 from app.responses import Success, Project, ResourceId
 from app.services.cli_choices import LIMIT, candidate_path
@@ -52,7 +53,7 @@ def cleanup_deleted_files(db, storage: Path):
     # leaves only cleanup work; the next startup can safely repeat each unlink.
     with db.read() as conn:
         pending = conn.execute("SELECT file_path FROM pending_file_deletes").fetchall()
-    allowed_roots = (storage / "uploads", storage / "masks", storage / "outputs")
+    allowed_roots = (storage / "uploads", storage / "masks", storage / "outputs", storage / "agent_files")
     for row in pending:
         relative = row["file_path"]
         try:
@@ -116,6 +117,8 @@ def delete_project(project_id: str, request: Request):
     state = request.app.state
     with state.db.write() as conn:
         require_canvas_project(conn, project_id)
+        if project_id in state.agent_busy:
+            raise ApiError(409, "AGENT_BUSY", "设计助手正在回复，请稍后删除项目。")
         active = conn.execute(
             "SELECT 1 FROM tasks WHERE project_id = ? AND status IN ('queued', 'running') LIMIT 1",
             (project_id,),
@@ -131,6 +134,7 @@ def delete_project(project_id: str, request: Request):
             for i in range(LIMIT):
                 relative = candidate_path(state.storage, task["id"], i).relative_to(state.storage)
                 conn.execute("INSERT OR IGNORE INTO pending_file_deletes(file_path) VALUES (?)", (str(relative),))
+        enqueue_cleanup(conn, project_id)
         conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
     cleanup_deleted_files(state.db, state.storage)
     return ok({"id": project_id})

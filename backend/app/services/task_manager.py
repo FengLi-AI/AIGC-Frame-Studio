@@ -23,7 +23,7 @@ from .image_sizes import RESOLUTION_EDGES
 from .task_images import IMAGE_KEYS, asset_refs as _asset_refs, normalize_image_inputs
 from .commercial_client import CommercialClient, CommercialError, CommercialSubmissionUncertain
 from .model_router import RUNNINGHUB_MODES, endpoint_for_execution, select_route
-from .prompt_translation import translate_prompt
+from .prompt_translation import has_english_description, translate_prompt
 from .runninghub_presets import ENGLISH_WORKFLOWS, WORKFLOW_IDS, build_preset_nodes, preset_inputs, select_workflow
 from .runninghub_client import RunningHubClient, RunningHubError, SubmissionUncertain, build_nodes
 
@@ -343,54 +343,63 @@ class TaskManager:
             previous = existing_task_for_request(conn, body["client_request_id"], project_id)
             if previous is not None:
                 return previous
-            require_project(conn, project_id)
-            template = conn.execute("SELECT * FROM templates WHERE id=?", (body["template_id"],)).fetchone()
-            if template is None or template["archived"]:
-                raise ApiError(404, "TEMPLATE_NOT_FOUND", "工作流已删除或不存在，请切换到其他工作流。")
-            expected = body.get("expected_route") or {}
-            if expected.get("revision") is not None and expected["revision"] != template["revision"]:
-                raise ApiError(409, "GENERATION_ROUTE_CHANGED", "工作流参数已变更，本次未提交。请核对新表单。")
-            if template["workflow_config_json"] and body.get("model_id"):
-                raise ApiError(422, "INVALID_WORKFLOW", "节点工作流请使用管理员绑定的执行渠道。")
-            inputs = body["inputs"]
-            try:
-                raw_inputs = _dump(inputs)
-            except (ValueError, TypeError):
-                raise ApiError(422, "INVALID_INPUT", "输入参数包含无效数值。") from None
-            settings = self.app.state.settings.get()
-            # Managed workflows have a fixed channel. Validate their entire form
-            # before resolving any legacy image aliases or inferring a model.
-            managed = bool(template["workflow_config_json"])
-            normalized = inputs if managed else normalize_image_inputs(template["id"], inputs)
-            reference_count = 0 if managed else len(set(_asset_refs(normalized).values()))
-            route = select_route(conn, settings, template, body.get("model_id"), reference_count, normalized.get("batch_size", 1))
-            if not managed and route.mode in RUNNINGHUB_MODES and not template["builtin_routing"]:
-                mappings = json.loads(template["field_mappings_json"])
-                images = normalized.get("reference_image_asset_ids")
-                if images is not None and "reference_image_asset_ids" not in mappings:
-                    named = _asset_refs({k: v for k, v in normalized.items() if k != "reference_image_asset_ids"})
-                    if not set(images).issubset(named.values()):
-                        raise ApiError(422, "MISSING_FIELD_MAPPING", "请为额外的参考图配置工作流节点映射。")
-                    normalized.pop("reference_image_asset_ids")
-            binding = _task_binding(template, route, normalized)
-            _check_expected_route(body.get("expected_route"), route, binding)
-            if normalized != inputs and "effective_inputs" not in binding:
-                binding["effective_inputs"] = {**binding["defaults"], **normalized}
-            parent = _validate_inputs(conn, project_id, binding.get("effective_inputs", inputs), body["parent_asset_id"])
-            provider_url = route.endpoint["base_url"] if route.endpoint else binding.get("comfy_url", settings["base_url"])
-            task_id, stamp = new_id("task"), now()
-            conn.execute(
-                """INSERT INTO tasks
-                   (id, client_request_id, project_id, template_id, source_node_id, parent_asset_id,
-                    params_json, status, progress, output_asset_ids_json, cost_info_json, execution_mode,
-                    binding_json, provider_base_url, model_id, phase, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', 0, '[]', '{}', ?, ?, ?, ?, 'queued', ?, ?)""",
-                (task_id, body["client_request_id"], project_id, template["id"], body["source_node_id"],
-                 parent, raw_inputs, route.mode, _dump(binding), provider_url, route.model_id, stamp, stamp),
-            )
-            result = read_task(conn, task_id)
-        self._schedule(task_id)
+            result = self.enqueue(conn, body)
+        self.schedule([result])
         return result
+
+    def enqueue(self, conn, body):
+        """Validate and insert in the caller's transaction. Schedule only after commit."""
+        project_id = body["project_id"]
+        require_project(conn, project_id)
+        template = conn.execute("SELECT * FROM templates WHERE id=?", (body["template_id"],)).fetchone()
+        if template is None or template["archived"]:
+            raise ApiError(404, "TEMPLATE_NOT_FOUND", "工作流已删除或不存在，请切换到其他工作流。")
+        expected = body.get("expected_route") or {}
+        if expected.get("revision") is not None and expected["revision"] != template["revision"]:
+            raise ApiError(409, "GENERATION_ROUTE_CHANGED", "工作流参数已变更，本次未提交。请核对新表单。")
+        if template["workflow_config_json"] and body.get("model_id"):
+            raise ApiError(422, "INVALID_WORKFLOW", "节点工作流请使用管理员绑定的执行渠道。")
+        inputs = body["inputs"]
+        try:
+            raw_inputs = _dump(inputs)
+        except (ValueError, TypeError):
+            raise ApiError(422, "INVALID_INPUT", "输入参数包含无效数值。") from None
+        settings = self.app.state.settings.get()
+        # Managed workflows have a fixed channel. Validate their entire form
+        # before resolving any legacy image aliases or inferring a model.
+        managed = bool(template["workflow_config_json"])
+        normalized = inputs if managed else normalize_image_inputs(template["id"], inputs)
+        reference_count = 0 if managed else len(set(_asset_refs(normalized).values()))
+        route = select_route(conn, settings, template, body.get("model_id"), reference_count, normalized.get("batch_size", 1))
+        if not managed and route.mode in RUNNINGHUB_MODES and not template["builtin_routing"]:
+            mappings = json.loads(template["field_mappings_json"])
+            images = normalized.get("reference_image_asset_ids")
+            if images is not None and "reference_image_asset_ids" not in mappings:
+                named = _asset_refs({k: v for k, v in normalized.items() if k != "reference_image_asset_ids"})
+                if not set(images).issubset(named.values()):
+                    raise ApiError(422, "MISSING_FIELD_MAPPING", "请为额外的参考图配置工作流节点映射。")
+                normalized.pop("reference_image_asset_ids")
+        binding = _task_binding(template, route, normalized)
+        _check_expected_route(body.get("expected_route"), route, binding)
+        if normalized != inputs and "effective_inputs" not in binding:
+            binding["effective_inputs"] = {**binding["defaults"], **normalized}
+        parent = _validate_inputs(conn, project_id, binding.get("effective_inputs", inputs), body["parent_asset_id"])
+        provider_url = route.endpoint["base_url"] if route.endpoint else binding.get("comfy_url", settings["base_url"])
+        task_id, stamp = new_id("task"), now()
+        conn.execute(
+            """INSERT INTO tasks
+               (id, client_request_id, project_id, template_id, source_node_id, parent_asset_id,
+                params_json, status, progress, output_asset_ids_json, cost_info_json, execution_mode,
+                binding_json, provider_base_url, model_id, phase, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', 0, '[]', '{}', ?, ?, ?, ?, 'queued', ?, ?)""",
+            (task_id, body["client_request_id"], project_id, template["id"], body["source_node_id"],
+             parent, raw_inputs, route.mode, _dump(binding), provider_url, route.model_id, stamp, stamp),
+        )
+        return read_task(conn, task_id)
+
+    def schedule(self, tasks):
+        for task in tasks:
+            self._schedule(task["id"])
 
     def _schedule(self, task_id):
         job = asyncio.create_task(self._run(task_id), name=task_id)
@@ -616,6 +625,12 @@ class TaskManager:
                 code = binding.get("workflow_code")
                 if code:
                     translated = await translate_prompt(inputs["prompt"]) if code in ENGLISH_WORKFLOWS else None
+                    # WF1 has no translator in its graph. Never spend on its raw
+                    # fallback. A previously submitted job must still be polled.
+                    if code == "WF1" and not has_english_description(translated):
+                        raise ApiError(422, "WF1_ENGLISH_REQUIRED",
+                                       "概念生图需要英文画面描述，本次未提交到 RunningHub。"
+                                       "请让设计助手改写为英文，或检查提示词翻译设置。")
                     nodes = build_preset_nodes(code, inputs, uploaded, prompt=translated)
                     binding["submitted_prompt"] = next(
                         (node["fieldValue"] for node in nodes if node["fieldName"] in ("text", "prompt")), None

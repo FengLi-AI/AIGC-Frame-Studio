@@ -116,6 +116,37 @@ def test_preset_rejects_unconsumed_image_before_remote_upload(client, project_id
     assert response.status_code == 422 and not platform.uploads and not platform.creates
 
 
+@pytest.mark.parametrize("translation", [None, "未翻译的画面描述", "English poster，满桌旧书", ""])
+def test_wf1_does_not_spend_on_untranslated_prompt(client, project_id, platform, monkeypatch, translation):
+    for field in ("BASE_URL", "MODEL", "API_KEY"):
+        monkeypatch.delenv("AIGC_TRANSLATION_" + field, raising=False)
+    if translation is not None:
+        async def translate(text):
+            return translation
+        monkeypatch.setattr(task_manager, "translate_prompt", translate)
+    request = dict(project_id=project_id, template_id="concept_generate", client_request_id="raw-zh",
+                   inputs=dict(prompt="旧书在木桌上拼成换字", aspect_ratio="3:4"))
+    result = client.post(f"{API}/tasks", json=request)
+    assert result.is_success
+    task = await_task(client, result.json()["data"]["id"])
+    assert task["status"] == "failed" and task["error_code"] == "WF1_ENGLISH_REQUIRED"
+    assert "未提交" in task["error_message"]
+    assert task["remote_task_id"] is None and task["submitted_prompt"] is None and not task["cost_info"]
+    assert client.post(f"{API}/tasks", json=request).json()["data"]["id"] == task["id"]
+    assert not platform.creates and not platform.uploads
+
+
+def test_wf1_english_prompt_reaches_correct_node_unchanged(client, project_id, platform):
+    prompt = "An overhead photograph of old book spines on a long wooden table. Clear space at top."
+    response = client.post(f"{API}/tasks", json=dict(project_id=project_id, template_id="concept_generate",
+                           client_request_id="book-cover", inputs=dict(prompt=prompt, aspect_ratio="3:4")))
+    task = await_task(client, response.json()["data"]["id"])
+    assert task["status"] == "succeeded" and task["submitted_prompt"] == prompt
+    assert len(platform.creates) == 1
+    nodes = {(n["nodeId"], n["fieldName"]): n["fieldValue"] for n in platform.creates[0]["nodeInfoList"]}
+    assert nodes["112", "text"] == prompt and nodes["103", "batch_size"] == "1"
+
+
 def test_direct_commercial_and_mock_accept_visible_preset_form_without_submitting_rh(client, project_id, platform, monkeypatch):
     recorder = RecordedChannel()
     monkeypatch.setattr(task_manager, "CommercialClient", recorder.connect)

@@ -4,6 +4,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from app.agent.schema import SCHEMA as AGENT_SCHEMA
 from app.cli_providers import initialize_cli
 from app.common import CREATION_STREAM_ID, now
 from app.starter import install_examples
@@ -175,7 +176,7 @@ class Database:
         conn = self.connect()
         try:
             conn.execute("PRAGMA journal_mode=WAL")
-            conn.executescript("BEGIN;\n" + SCHEMA + VAULT_SCHEMA + "\nCOMMIT;")
+            conn.executescript("BEGIN;\n" + SCHEMA + VAULT_SCHEMA + AGENT_SCHEMA + "\nCOMMIT;")
         finally:
             conn.close()
         with self.write() as db:

@@ -12,6 +12,7 @@ import {
   LoaderCircle,
   Map as MapIcon,
   Maximize2,
+  MessagesSquare,
   Minimize2,
   Plus,
   RotateCcw,
@@ -29,7 +30,10 @@ import {
   useProjects,
   refresh,
 } from '../core/cache'
-import { current, dimensions, formatTime, imageFiles } from '../core/util'
+import { current, dimensions, formatTime, imageFiles, read, write } from '../core/util'
+import { AgentPanel } from '../agent/AgentPanel'
+import type { Editor } from '../agent/Composer'
+import type { Reference } from '../agent/client'
 import { recentDraft } from '../studio/drafts'
 import { go, open, notify, setDraft, setSession, snapshot, useSession } from '../core/session'
 import { Empty, Failure, Pending, Picture, IconButton, useJob } from '../ui/common'
@@ -243,11 +247,59 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
     [snapping, setSnap] = useState(true),
     [full, setFull] = useState(false)
   const [size, setSize] = useState(doc.size)
-  const g = useGestures(doc, stage, snapping, () => {
-    setEditor(false)
-    setPanel('')
-    setFull(false)
-  })
+  const agentKey = 'frame.agent.' + pid
+  const [assistant, setAssistant] = useState(() =>
+    read(agentKey, new URLSearchParams(location.search).get('assistant') === '1'),
+  )
+  const [usedAgent, setUsedAgent] = useState(assistant)
+  const [marking, setMarking] = useState(false)
+  const [references, setReferences] = useState<Reference[]>([])
+  const [highlight, setHighlight] = useState<Reference>()
+  const agentInput = useRef<Editor>(null)
+  useEffect(() => {
+    if (!highlight) return
+    const timer = setTimeout(() => setHighlight(undefined), 3000)
+    return () => clearTimeout(timer)
+  }, [highlight])
+  function showAgent(next: boolean) {
+    if (next) {
+      setUsedAgent(true)
+      setEditor(false)
+      if (window.innerWidth < 1080) setPanel('')
+    }
+    setMarking(false)
+    setAssistant(next)
+    write(agentKey, next)
+  }
+  function locate(ref: Reference, mark?: number) {
+    const node = doc.get().nodes.find((n) => n.id === ref.node_id && n.asset_id === ref.asset_id)
+    if (!node) {
+      notify('这张图已移除或替换。', true)
+      return
+    }
+    doc.select([node.id])
+    doc.focus([node])
+    setHighlight({ ...ref, markers: ref.markers.filter((m) => !mark || m.index === mark) })
+  }
+  const g = useGestures(
+    doc,
+    stage,
+    snapping,
+    () => {
+      setEditor(false)
+      setPanel('')
+      setFull(false)
+      if (marking) setMarking(false)
+      else if (assistant) showAgent(false)
+    },
+    assistant
+      ? (node, point, modifier) => {
+          setHighlight(undefined)
+          agentInput.current?.insert(node, marking || modifier ? point : undefined)
+          setMarking(false)
+        }
+      : undefined,
+  )
   const single = g.picked.length === 1 ? g.picked[0] : undefined
   const index = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets])
   const asset = single && index.get(single.asset_id)
@@ -263,6 +315,7 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
   const requested = useSession((s) => s.mobileEditor)
   useEffect(() => {
     if (requested) {
+      showAgent(false)
       setEditor(true)
       setSession({ mobileEditor: false })
     }
@@ -289,9 +342,9 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
   }, [doc])
   useLayoutEffect(() => {
     const el = stage.current
-    if (!ready || !el || (!editor && !panel) || !single || window.innerWidth <= 840) return
+    if (!ready || !el || (!editor && !panel && !assistant) || !single || window.innerWidth <= 840) return
     return doc.reveal(single.id, { width: el.clientWidth, height: el.clientHeight }, panel ? 332 : 0)
-  }, [doc, ready, editor, panel, single?.id, size.width, size.height])
+  }, [doc, ready, editor, panel, assistant, single?.id, size.width, size.height])
   useLayoutEffect(() => {
     const el = stage.current
     if (!editor && el && frameOnClose.current) {
@@ -345,6 +398,7 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
     if (mismatch && !needsChoice) chooseSource()
   }, [mismatch, needsChoice, single?.id, asset?.id, draft, templates.data])
   function compose() {
+    showAgent(false)
     setEditor(true)
     if (window.innerWidth < 1080) setPanel('')
   }
@@ -419,6 +473,16 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
           <Plus />
           导入图片
         </button>
+        <button
+          className="btn small ag-toggle"
+          aria-label="设计助手"
+          aria-pressed={assistant}
+          disabled={!ready}
+          onClick={() => showAgent(!assistant)}
+        >
+          <MessagesSquare />
+          <span>设计助手</span>
+        </button>
       </header>
       {assetsQuery.error && <Failure error={assetsQuery.error} retry={assetsQuery.refetch} />}
       {tasksQuery.error && <Failure error={tasksQuery.error} retry={tasksQuery.refetch} />}
@@ -435,7 +499,12 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
       />
       <div className="board-work">
         <div
-          className={'stage' + (g.hand ? ' hand' : '') + (g.moving ? ' in-motion' : '')}
+          className={
+            'stage' +
+            (g.hand ? ' hand' : '') +
+            (g.moving ? ' in-motion' : '') +
+            (assistant && marking ? ' ag-marking' : '')
+          }
           ref={stage}
           tabIndex={-1}
           aria-label="无限画布"
@@ -524,6 +593,18 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
                       }
                     >
                       <Picture url={a?.url || n.url} alt={n.title} />
+                      {assistant &&
+                        (highlight ? [highlight] : references)
+                          .find((ref) => ref.node_id === n.id && ref.asset_id === n.asset_id)
+                          ?.markers.map((m) => (
+                            <span
+                              key={m.index}
+                              className="ag-pin"
+                              style={{ left: m.x * 100 + '%', top: m.y * 100 + '%' }}
+                            >
+                              {m.index}
+                            </span>
+                          ))}
                       {(v.zoom > 0.3 || picked) && (
                         <div className="node-meta" style={{ width: n.width * v.zoom }}>
                           {a?.is_adopted && <Check size={12} />}
@@ -665,6 +746,23 @@ function Board({ project, doc }: { project: Project; doc: BoardDocument }) {
             </>
           )}
         </div>
+        {usedAgent && (
+          <AgentPanel
+            project={project}
+            doc={doc}
+            active={assistant}
+            selected={g.picked}
+            editorRef={agentInput}
+            marking={marking}
+            toggleMark={() => {
+              g.setTool('select')
+              setMarking((v) => !v)
+            }}
+            close={() => showAgent(false)}
+            onReferences={setReferences}
+            locate={locate}
+          />
+        )}
         {editor && needsChoice && asset && single ? (
           <section className="composer board-composer switch-draft" aria-label="选择画布底图">
             <div className="composer-head">

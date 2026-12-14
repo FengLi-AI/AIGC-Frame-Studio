@@ -16,7 +16,7 @@ export const roles = {
 export const themes = { light: '浅色', dark: '深色', system: '跟随系统', sun: '定时切换' }
 export type Theme = keyof typeof themes
 export type Page = 'create' | 'history' | 'projects' | 'canvas' | 'vault' | 'review' | 'settings'
-export type SettingsPage = 'cli' | 'model' | 'hub' | 'workflow' | 'llm' | 'optimizer' | 'appearance'
+export type SettingsPage = 'cli' | 'model' | 'hub' | 'workflow' | 'llm' | 'optimizer' | 'appearance' | 'agent'
 export type Overlay =
   | {
       kind: 'compare'

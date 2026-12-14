@@ -50,6 +50,7 @@ export function useGestures(
   stage: RefObject<HTMLDivElement>,
   snapping: boolean,
   escape: () => void,
+  imageClick?: (node: CanvasNode, point: Point, modifier: boolean) => void,
 ) {
   const [tool, setTool] = useState<Tool>('select')
   const [space, setSpace] = useState(false)
@@ -380,7 +381,16 @@ export function useGestures(
       )
     } else if (!d.moved && d.type === 'move' && d.clicked) {
       if (d.toggle) doc.select(d.selection.filter((id) => id !== d.clicked))
-      else if (!event.shiftKey) doc.select([d.clicked])
+      else if (!event.shiftKey) {
+        doc.select([d.clicked])
+        const node = d.original.find((n) => n.id === d.clicked)
+        if (node && imageClick && !d.copies) {
+          const hit = world(p, d.viewport)
+          const x = (hit.x - node.x) / node.width,
+            y = (hit.y - node.y) / node.height
+          if (x >= 0 && x <= 1 && y >= 0 && y <= 1) imageClick(node, { x, y }, event.metaKey || event.ctrlKey)
+        }
+      }
     }
     reset()
   }

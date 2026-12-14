@@ -12,7 +12,7 @@ from app.routers.cli_providers import ensure_cli_probed
 
 
 router = APIRouter(tags=["系统和设置"])
-VERSION = "2.1.0"
+VERSION = "3.0.0-preview.1"
 
 
 @router.get("/health", response_model=Success[Health])

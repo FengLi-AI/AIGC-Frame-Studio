@@ -6,6 +6,7 @@ enum UIVariant: Int, CaseIterable {
     case polish = 1
     case redesign = 2
     case v21 = 3
+    case v30 = 4
 
     var id: String {
         switch self {
@@ -13,6 +14,7 @@ enum UIVariant: Int, CaseIterable {
         case .polish: return "polish"
         case .redesign: return "redesign"
         case .v21: return "v21"
+        case .v30: return "v30"
         }
     }
 
@@ -22,6 +24,7 @@ enum UIVariant: Int, CaseIterable {
         case .polish: return "优化版"
         case .redesign: return "重构版"
         case .v21: return "v2.1"
+        case .v30: return "v3.0"
         }
     }
 
@@ -31,6 +34,7 @@ enum UIVariant: Int, CaseIterable {
         case .polish: return "优化版 · exp/astra-polish"
         case .redesign: return "重构版 · exp/astra-redesign"
         case .v21: return "设计工作台 · dev/v2.1"
+        case .v30: return "画布设计助手 · v3.0 预览版"
         }
     }
 
@@ -41,7 +45,8 @@ enum UIVariant: Int, CaseIterable {
 
     static func from(gitBranch: String) -> UIVariant {
         let b = gitBranch.trimmingCharacters(in: .whitespacesAndNewlines)
-        if ["dev/v2.1", "main", "release/v2.1"].contains(b) { return .v21 }
+        if ["dev/v3.0", "main", "release/v3.0"].contains(b) { return .v30 }
+        if ["dev/v2.1", "release/v2.1"].contains(b) { return .v21 }
         if b == "exp/astra-redesign" { return .redesign }
         if b == "exp/astra-polish" { return .polish }
         return .baseline
@@ -63,7 +68,7 @@ class LauncherController: NSObject, NSApplicationDelegate {
     var pollTimer: Timer?
     var isBusy = false
     var isRunning = false
-    var selectedVariant: UIVariant = .v21
+    var selectedVariant: UIVariant = .v30
     var launcherPID: URL { projectRoot.appendingPathComponent("storage/launcher.pid") }
     var activeJobs = 0
 
@@ -192,7 +197,7 @@ class LauncherController: NSObject, NSApplicationDelegate {
         variantControl.selectedSegment = selectedVariant.rawValue
         variantControl.frame = NSRect(x: 24, y: 122, width: 328, height: 28)
         for idx in 0..<UIVariant.allCases.count {
-            variantControl.setWidth(80, forSegment: idx)
+            variantControl.setWidth(floor(320 / CGFloat(UIVariant.allCases.count)), forSegment: idx)
         }
         content.addSubview(variantControl)
 
@@ -299,7 +304,7 @@ class LauncherController: NSObject, NSApplicationDelegate {
         }
         if let saved = UserDefaults.standard.string(forKey: variantDefaultsKey),
            let v = UIVariant.from(id: saved), hasPackage(v) { return v }
-        return .v21
+        return .v30
     }
 
     // A branch switch does not prove that dist belongs to that branch.
@@ -312,6 +317,7 @@ class LauncherController: NSObject, NSApplicationDelegate {
             }
         }
         let text = (try? String(contentsOf: index, encoding: .utf8)) ?? ""
+        if text.contains("name=\"aigc-interface\" content=\"v30\"") { return .v30 }
         if text.contains("name=\"aigc-interface\" content=\"v21\"") { return .v21 }
         return UIVariant.from(gitBranch: readCurrentGitBranch())
     }
@@ -356,8 +362,8 @@ class LauncherController: NSObject, NSApplicationDelegate {
             let known = buildDir(for: manual).appendingPathComponent("index.html")
             if !fm.contentsEqual(atPath: distIndex.path, andPath: known.path) {
                 let contents = try String(contentsOf: distIndex, encoding: .utf8)
-                if manual == .v21 && contents.contains("name=\"aigc-interface\" content=\"v21\"") {
-                    try install(from: frontendDistURL, to: buildDir(for: .v21), marker: nil)
+                if (manual == .v21 || manual == .v30) && contents.contains("name=\"aigc-interface\" content=\"\(manual.id)\"") {
+                    try install(from: frontendDistURL, to: buildDir(for: manual), marker: nil)
                 } else {
                     // Unidentified local build: keep a separate copy. Do not
                     // overwrite a known package based only on a branch name.

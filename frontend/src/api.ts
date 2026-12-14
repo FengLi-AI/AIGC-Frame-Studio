@@ -79,7 +79,7 @@ function query(filters: Record<string, unknown> = {}) {
     if (value != null && String(value).trim() !== '') params.set(key, String(value).trim())
   return params.size ? '?' + params.toString() : ''
 }
-async function send(url: string, method = 'GET', body?: unknown, signal?: AbortSignal) {
+export async function send(url: string, method = 'GET', body?: unknown, signal?: AbortSignal) {
   if (!url.startsWith('/api/v1/')) throw new ApiError('无法访问此文件地址。', 'INVALID_URL')
   const form = body instanceof FormData
   const headers = new Headers({ 'X-Actor-Name': id(actor.name), 'X-Actor-Role': actor.role })
@@ -97,7 +97,7 @@ async function send(url: string, method = 'GET', body?: unknown, signal?: AbortS
     throw new ApiError('连接中断，请检查本地服务。')
   }
 }
-async function failure(res: Response) {
+export async function failure(res: Response) {
   const payload = await res.json().catch(() => null)
   const error = payload?.error
   const detail = Array.isArray(error?.detail)
@@ -112,7 +112,12 @@ async function failure(res: Response) {
     res.status,
   )
 }
-async function request<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+export async function request<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await send('/api/v1' + path, method, body, signal)
   if (!response.ok) throw await failure(response)
   const value = await response.json().catch(() => null)
@@ -124,7 +129,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown, signal?:
     )
   return value.data
 }
-function upload<T>(path: string, file: File, fields: Record<string, string> = {}) {
+export function upload<T>(path: string, file: File, fields: Record<string, string> = {}) {
   const form = new FormData()
   form.append('file', file)
   for (const [name, value] of Object.entries(fields)) form.append(name, value)

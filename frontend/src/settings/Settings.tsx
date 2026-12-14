@@ -8,6 +8,7 @@ import {
   MonitorCog,
   PenLine,
   ScanText,
+  MessagesSquare,
   SlidersHorizontal,
   Workflow,
   Cable,
@@ -22,6 +23,7 @@ import CLI from './CLI'
 import Models from './Models'
 import Hub from './Hub'
 import { Language, Optimizer } from './Language'
+import AgentSettings from './AgentSettings'
 import Bindings from './Bindings'
 import './settings.css'
 
@@ -121,6 +123,12 @@ const pages: Record<SettingsPage, { icon: typeof Cpu; title: string; intro: stri
     intro: '用于提示词优化和作品分类。视觉能力取决于接入的模型。',
     render: Language,
   },
+  agent: {
+    icon: MessagesSquare,
+    title: '画布设计助手',
+    intro: '连接已发布的 Dify Chatflow。每个画布项目保留独立对话。',
+    render: AgentSettings,
+  },
   optimizer: {
     icon: ScanText,
     title: '提示词优化师',
@@ -165,7 +173,9 @@ export default function Settings() {
             <Info size={14} />
             {roles[role].label}
           </span>
-          <small>{PRODUCT_NAME} v2.1 · {health.data ? '服务 v' + health.data.version : '服务未连接'}</small>
+          <small>
+            {PRODUCT_NAME} · {health.data ? 'v' + health.data.version : '服务未连接'}
+          </small>
         </div>
       </aside>
       <div className="settings-view scroll" key={role + current}>

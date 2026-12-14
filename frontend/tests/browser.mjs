@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
+import { build } from 'vite'
 import { exercise } from './scenarios.mjs'
+import { exerciseAgent } from './agent.mjs'
 
-await access('../storage/ui-builds/v21/index.html')
 const temp = await mkdtemp(resolve('node_modules/.astra-test-'))
+await build({ build: { outDir: join(temp, 'ui'), emptyOutDir: true }, logLevel: 'warn' })
 const python = process.env.ASTRA_PYTHON || resolve('../backend/.venv/bin/python')
 const child = spawn(python, ['-B', 'tests/fixture_server.py'], {
   env: { ...process.env, TMPDIR: temp, ASTRA_FIXTURE_DIR: temp, PYTHONDONTWRITEBYTECODE: '1' },
@@ -99,6 +101,7 @@ try {
   await page.locator('.workflow-strip').waitFor()
   const upstream = async () => readFile(join(temp, 'external.txt'), 'utf8')
   await exercise({ page, call, until, upstream, base, context })
+  await exerciseAgent({ page, call, until, base })
   assert.deepEqual(errors, [])
   const missed = operations.filter((o) => !exercised.has(o.key)).map((o) => o.key)
   console.log('Browser exercised ' + exercised.size + ' / ' + operations.length + ' public API operations')

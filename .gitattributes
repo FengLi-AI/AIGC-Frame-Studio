@@ -1,0 +1,3 @@
+# Keep Dify's exported files byte-identical on Windows and macOS.
+/dify/*.ifpkg binary
+/dify/*.yml text eol=lf

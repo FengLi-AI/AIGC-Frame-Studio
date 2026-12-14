@@ -4,10 +4,22 @@ import json
 import httpx
 import pytest
 
-from app.services.prompt_translation import translate_prompt
+from app.services.prompt_translation import has_english_description, translate_prompt
 
 
 TEXT = "保持展厅尺寸与材质，增加自然光，保留标牌上的「入口」。"
+
+
+@pytest.mark.parametrize("text, expected", [
+    (None, False), ("", False), ("3:4", False), ("书店长桌上放着旧书", False),
+    ("3:4 poster，桌面留白", False), ("“换”", False),
+    ("Vintage books on a wooden table", True),
+    ("Book spines in the shape of the character “换”.", True),
+    ('An entrance with a sign reading "入口".', True),
+    ("Quiet shelf, sign reading 「开卷」", True),
+])
+def test_wf1_visual_description_check(text, expected):
+    assert has_english_description(text) is expected
 
 
 @pytest.fixture(autouse=True)

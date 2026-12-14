@@ -26,6 +26,12 @@ EXPECTED = {
     "/vault/items/{vault_id}/svg": ["get"], "/vault/items/{vault_id}/import-to-project": ["post"],
     "/vault/items/{vault_id}/track": ["post"], "/style-presets": ["get"],
     "/style-presets/{preset_id}/use": ["post"], "/style-presets/{preset_id}": ["delete"],
+    "/agent/config": ["get", "put"], "/agent/test": ["post"],
+    "/projects/{project_id}/agent/messages": ["get"], "/projects/{project_id}/agent/reset": ["post"],
+    "/projects/{project_id}/agent/attachments": ["post"],
+    "/projects/{project_id}/agent/attachments/{attachment_id}/preview": ["get"],
+    "/projects/{project_id}/agent/chat": ["post"],
+    "/projects/{project_id}/agent/plans/{plan_id}/execute": ["post"],
 }
 
 

@@ -18,7 +18,7 @@ class FrontendFiles(StaticFiles):
         super().__init__(directory=active, html=True)
         self._variants = [
             StaticFiles(directory=builds / name, check_dir=False)
-            for name in ("baseline", "polish", "redesign", "v21")
+            for name in ("baseline", "polish", "redesign", "v21", "v30")
         ]
 
     def lookup_path(self, path: str) -> tuple[str, os.stat_result | None]:

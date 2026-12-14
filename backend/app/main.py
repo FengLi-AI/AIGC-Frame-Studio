@@ -10,12 +10,13 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.actor import resolve_actor
+from app.agent.config import AgentConfig
 from app.common import ApiError
 from app.config import SettingsStore
 from app.db import Database
 from app.frontend_files import FrontendFiles
 from app.responses import Failure
-from app.routers import assets, canvas, cli_providers, models, projects, prompts, settings, tasks, templates, vault
+from app.routers import agent, assets, canvas, cli_providers, models, projects, prompts, settings, tasks, templates, vault
 from app.services.task_manager import TaskManager
 from app.services.vault_remote import UseSharedVault, shared_vault_response
 
@@ -31,12 +32,12 @@ def error_response(status: int, code: str, message: str, detail=None):
     return JSONResponse({"ok": False, "error": error}, status_code=status)
 
 
-def create_app(storage_dir: str | Path | None = None) -> FastAPI:
+def create_app(storage_dir: str | Path | None = None, *, frontend_dir: Path | None = None) -> FastAPI:
     storage = Path(storage_dir or os.environ.get("AIGC_STORAGE_DIR") or PROJECT_ROOT / "storage").resolve()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        for directory in ("uploads", "masks", "outputs", "vault", "vault/refs"):
+        for directory in ("uploads", "masks", "outputs", "vault", "vault/refs", "agent_files"):
             (storage / directory).mkdir(mode=0o700, parents=True, exist_ok=True)
         await app.state.manager.start()
         try:
@@ -50,6 +51,8 @@ def create_app(storage_dir: str | Path | None = None) -> FastAPI:
     app.state.storage = storage
     app.state.db = Database(storage / "app.db")
     app.state.settings = SettingsStore(storage / "config.json")
+    app.state.agent_config = AgentConfig(storage / "agent.json")
+    app.state.agent_busy = set()
     app.state.manager = TaskManager(app)
     app.add_middleware(
         CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -76,10 +79,10 @@ def create_app(storage_dir: str | Path | None = None) -> FastAPI:
         logger.exception("处理 %s %s 时发生异常", request.method, request.url.path)
         return error_response(500, "INTERNAL_ERROR", "本地服务处理失败，请查看启动窗口中的日志。")
 
-    for group in (settings, models, projects, templates, assets, tasks, canvas, cli_providers, prompts, vault):
+    for group in (settings, models, projects, templates, assets, tasks, canvas, cli_providers, prompts, vault, agent):
         app.include_router(group.router, prefix="/api/v1", dependencies=[Depends(resolve_actor)],
                            responses={code: {"model": Failure} for code in (400, 403, 404, 409, 422, 500, 502)})
-    dist = PROJECT_ROOT / "frontend" / "dist"
+    dist = frontend_dir or PROJECT_ROOT / "frontend" / "dist"
     if (dist / "index.html").is_file():
         app.mount("/", FrontendFiles(dist, storage / "ui-builds"), name="frontend")
     return app

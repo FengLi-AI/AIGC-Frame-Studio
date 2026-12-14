@@ -10,6 +10,7 @@ export const settingNames: Record<SettingsPage, string> = {
   hub: 'RunningHub 与服务',
   model: '商业生图模型',
   llm: '通用大模型',
+  agent: '设计助手',
   optimizer: '提示词优化师',
 }
 const settings = Object.keys(settingNames) as SettingsPage[]
